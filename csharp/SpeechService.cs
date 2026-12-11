@@ -47,13 +47,19 @@ public static class SpeechService
         return voices.Count == 0 ? null : voices[0];
     }
 
-    /// <summary>朗读中文原文，自动选用本机已有的粤语语音（无选择项）。</summary>
+    /// <summary>
+    /// 按卡片显示的读音朗读（自动选本机粤语语音）。多音字用 SSML phoneme 强制，
+    /// 让语音与注音一致（撈亂读 lou1 lyun6，不是引擎默认的 laau1 lyun6）。
+    /// </summary>
     public static bool Speak(string text) => SpeakWith(text, PickAuto());
 
     private static bool SpeakWith(string text, CantoneseVoice? voice)
     {
         if (string.IsNullOrWhiteSpace(text)) return false;
         if (voice == null) return false;
+
+        // 注音 + 拼 SSML 放在锁外：词典首载约 110ms，不占着锁做
+        var ssml = BuildSpeechSsml(text);
         try
         {
             lock (Gate)
@@ -61,11 +67,41 @@ public static class SpeechService
                 _synth ??= new SpeechSynthesizer();
                 _synth.SelectVoice(voice.Name);
                 _synth.SpeakAsyncCancelAll();   // 连点时取消上一段，不叠加
-                _synth.SpeakAsync(text);
+                if (ssml != null)
+                    _synth.SpeakSsmlAsync(ssml);  // 按注音强制读音
+                else
+                    _synth.SpeakAsync(text);       // 注音失败退回原文
             }
             return true;
         }
-        catch { return false; }
+        catch
+        {
+            // SSML 合成抛错（个别引擎不接受 phoneme）时退回原文，保证有声音
+            try
+            {
+                lock (Gate)
+                {
+                    _synth ??= new SpeechSynthesizer();
+                    _synth.SelectVoice(voice.Name);
+                    _synth.SpeakAsyncCancelAll();
+                    _synth.SpeakAsync(text);
+                }
+                return true;
+            }
+            catch { return false; }
+        }
+    }
+
+    /// <summary>把原文注音并拼成朗读用 SSML；无汉字或注音失败时返回 null。</summary>
+    internal static string? BuildSpeechSsml(string text)
+    {
+        try
+        {
+            var items = Jyutping.Annotate(text);
+            if (items.Count == 0) return null;
+            return JyutpingPhoneme.BuildSsml(items);
+        }
+        catch { return null; }
     }
 
     // 自测观察口：允许注入语音列表，验证选声逻辑不依赖本机是否装了粤语包

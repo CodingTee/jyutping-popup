@@ -35,6 +35,29 @@ public static class SelfTestSpeak
         Check("hotkey_conflict_self_ok",
             App.FindHotkeyConflict(quit, App.CaptureTarget.Quit, quit, pause, ocr) ?? "none", "none");
 
+        // 0. 按注音朗读：粤拼 -> SSML phoneme 映射
+        // 声调用组合记号（实测 F0 轮廓），调4 降级到 grave
+        Check("ph_tone1", JyutpingPhoneme.ToPhoneme("lou1"), "lou\u0304");
+        Check("ph_tone2", JyutpingPhoneme.ToPhoneme("si2"), "si\u030b");
+        Check("ph_tone3", JyutpingPhoneme.ToPhoneme("si3"), "si\u0301");
+        Check("ph_tone4_fallback", JyutpingPhoneme.ToPhoneme("si4"), "si\u0300");
+        Check("ph_tone6", JyutpingPhoneme.ToPhoneme("si6"), "si\u0300");
+        Check("ph_no_tone", JyutpingPhoneme.ToPhoneme("lou"), "lou");
+
+        // 「撈亂」词表消歧读音 lou1，单字表首选 laau1 -> 必须强制；亂 lyun6 = 首选 -> 不强制
+        var loudItems = Jyutping.Annotate("撈亂");
+        Check("ph_force_count", JyutpingPhoneme.ForceCount(loudItems).ToString(), "1");
+        var phSsml = JyutpingPhoneme.BuildSsml(loudItems);
+        Check("ph_ssml_has_phoneme", phSsml.Contains("<phoneme alphabet=\"ipa\" ph=\"lou\u0304\">撈</phoneme>") ? "yes" : "no", "yes");
+        Check("ph_ssml_keeps_other", phSsml.Contains("亂</speak>") ? "yes" : "no", "yes");
+
+        // SSML 转义：原文含 & < > 时不破坏 XML
+        var escItem = new JyutItem { Char = "&", Reading = "", All = new[] { "" } };
+        Check("ph_ssml_escape", JyutpingPhoneme.BuildSsml(new[] { escItem }).Contains("&amp;") ? "yes" : "no", "yes");
+
+        // 整句朗读 SSML：build 出来必须是合法 speak 根、不为空
+        Check("ph_build_nonempty", SpeechService.BuildSpeechSsml("撈亂")?.Contains("<speak") == true ? "yes" : "no", "yes");
+
         // 1. 自动选声：不区分男女，固定用本机列表里的第一台粤语语音
         SpeechService.SetVoicesForTest(new[]
         {
