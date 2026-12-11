@@ -34,10 +34,6 @@ Works the same in a dark themed desktop app, with no dependency on a browser or 
 
 When text sits inside an image and cannot be selected, press `Ctrl + Shift + L` and drag a box around it. Offline OCR reads the text and annotates each character. Press `Esc` or click the `✕` next to the hint bar to cancel.
 
-演示动图由 `assets/Video/make_gif.bat` 生成：把本地录屏拖到脚本上即可批量转换，统一输出 960×540、12fps、循环播放的 GIF。仓库只保留 GIF，源录屏不上传。
-
-The demo GIFs come from `assets/Video/make_gif.bat`. Drag a local recording onto the script to batch convert it into 960x540, 12fps, looping GIFs. Only the GIFs are committed; source recordings are excluded.
-
 ## 功能特性 / Features
 
 - **划词注音**：在任意程序里选中一段中文，自动弹出小卡片，汉字在上、粤拼在下，多音字会在底部单独列出。
@@ -72,9 +68,9 @@ The demo GIFs come from `assets/Video/make_gif.bat`. Drag a local recording onto
 
 ### 安装 / Install
 
-从 [Releases](https://github.com/CodingTee/jyutping-popup/releases) 下载 `JyutPingPopup-Setup.exe` 安装，安装程序会先检测 .NET 9 桌面运行时。也可自行编译：用 Inno Setup 打开 `installer/JyutPingPopup.iss` 按 `F9`；或直接运行 `csharp/publish/JyutPingPopup.exe`，注意整个 `publish` 目录要一起拷贝（原因见下文构建说明）。
+从 [Releases](https://github.com/CodingTee/jyutping-popup/releases) 下载 `JyutPingPopup-Setup.exe` 安装，安装程序会先检测 .NET 9 桌面运行时。
 
-Download `JyutPingPopup-Setup.exe` from [Releases](https://github.com/CodingTee/jyutping-popup/releases); the installer checks for the .NET 9 desktop runtime first. To build it yourself, open `installer/JyutPingPopup.iss` in Inno Setup and press `F9`. You can also run `csharp/publish/JyutPingPopup.exe` directly, keeping the whole `publish` folder together (see the build section).
+Download `JyutPingPopup-Setup.exe` from [Releases](https://github.com/CodingTee/jyutping-popup/releases); the installer checks for the .NET 9 desktop runtime first.
 
 ### 日常使用 / Daily use
 
@@ -119,80 +115,6 @@ The core is a Windows desktop app. The roles of each part are summarized below.
 - **OpenCC** (`data/opencc`): Converts Simplified Chinese to Hong Kong Traditional before annotation.
 - **Clipboard backup and restore**: A safe fallback for apps without UI Automation, always restoring the original clipboard.
 - **Inno Setup** (`installer/JyutPingPopup.iss`): Builds the Windows installer.
-
-## 从源码构建 / Build from source
-
-```bash
-dotnet publish csharp -c Release -o csharp/publish
-```
-
-构建产物是 `csharp/publish/` 整个目录：`JyutPingPopup.exe` 加上同目录的 dll、`*.runtimeconfig.json` 与 `runtimes/`。**这些文件必须放在一起**，`System.Speech` 位于 `runtimes/win/lib/net9.0/`，只拷 exe 会在启动时报找不到程序集。安装包用 Inno Setup 打开 `installer/JyutPingPopup.iss` 按 `F9` 编译（机器上通常没有命令行 `iscc`）。
-
-The build output is the whole `csharp/publish/` folder: `JyutPingPopup.exe` plus the dlls, `*.runtimeconfig.json`, and `runtimes/` beside it. **Keep them together**: `System.Speech` sits in `runtimes/win/lib/net9.0/`, so copying the exe alone fails at startup with a missing assembly. For the installer, open `installer/JyutPingPopup.iss` in Inno Setup and press `F9` (`iscc` is usually not installed).
-
-## 自测 / Self-tests
-
-仓库内置多套命令行自测，覆盖注音、剪贴板兜底、含图剪贴板持锁、卡片布局、OCR、截图遮罩、结果面板、发音（含命中穿透）与连续弹窗性能。其中 `--selftest-region`、`--selftest-ocrpanel`、`--selftest-speak` 和 `--selftest-perf` 会短暂弹出真实窗口，其余均为纯命令行：
-
-```bash
-JyutPingPopup.exe --selftest            # 注音对基线（20 样本）
-JyutPingPopup.exe --selftest-clip       # 剪贴板兜底
-JyutPingPopup.exe --selftest-cliprace   # 剪贴板竞态（用户内容不会丢失）
-JyutPingPopup.exe --selftest-clipimage  # 含图剪贴板的持锁时长与内容安全
-JyutPingPopup.exe --selftest-footer     # 多音字脚注布局
-JyutPingPopup.exe --selftest-ui         # 卡片渲染
-JyutPingPopup.exe --selftest-ocr        # 离线 OCR 识别
-JyutPingPopup.exe --selftest-region     # 截图遮罩渲染与坐标
-JyutPingPopup.exe --selftest-ocrpanel   # OCR 结果面板渲染
-JyutPingPopup.exe --selftest-speak      # 发音：自动选声/开关/按钮显隐/钩子线程安全命中
-JyutPingPopup.exe --selftest-perf       # 连续弹窗性能：Hide -> Render -> ShowAt 逐次计时，确认无累积
-```
-
-The repo ships several command line self tests covering annotation, clipboard fallback, image clipboard lock timing, card layout, OCR, the screenshot overlay, the result panel, pronunciation (including hit-test click-through), and repeated popup performance. `--selftest-region`, `--selftest-ocrpanel`, `--selftest-speak`, and `--selftest-perf` briefly open real windows; the rest are pure command line:
-
-```bash
-JyutPingPopup.exe --selftest            # annotation against baseline (20 samples)
-JyutPingPopup.exe --selftest-clip       # clipboard fallback
-JyutPingPopup.exe --selftest-cliprace   # clipboard race (user content is never lost)
-JyutPingPopup.exe --selftest-clipimage  # clipboard lock duration with an image present
-JyutPingPopup.exe --selftest-footer     # polyphonic footnote layout
-JyutPingPopup.exe --selftest-ui         # card rendering
-JyutPingPopup.exe --selftest-ocr        # offline OCR recognition
-JyutPingPopup.exe --selftest-region     # screenshot overlay rendering and coordinates
-JyutPingPopup.exe --selftest-ocrpanel   # OCR result panel rendering
-JyutPingPopup.exe --selftest-speak      # pronunciation: auto voice pick, toggle, button visibility, hook-safe hit test
-JyutPingPopup.exe --selftest-perf       # repeated popup timing: Hide -> Render -> ShowAt, checking for accumulation
-```
-
-## 文件结构 / Project layout
-
-```
-jyutping-popup/
-  csharp/                  C# 源码（WPF 主程序、钩子、OCR、自测）
-  data/                    粤拼词典与 OpenCC 数据（第三方，见 THIRD_PARTY_NOTICES.md）
-  assets/                  图标与演示素材
-  assets/Video/            演示 GIF 与 make_gif.bat 生成脚本
-  installer/               Inno Setup 安装脚本
-  README.md                项目说明
-  LICENSE                  MIT 许可（仅覆盖本项目源码）
-  THIRD_PARTY_NOTICES.md   第三方数据的许可与归属
-```
-
-```
-jyutping-popup/
-  csharp/                  C# source (WPF host, hooks, OCR, self tests)
-  data/                    Jyutping dictionaries and OpenCC data (third party, see THIRD_PARTY_NOTICES.md)
-  assets/                  Icons and demo assets
-  assets/Video/            Demo GIFs and the make_gif.bat converter
-  installer/               Inno Setup script
-  README.md                This file
-  LICENSE                  MIT license (project source only)
-  THIRD_PARTY_NOTICES.md   Licenses and attribution for third-party data
-```
-
-词典逻辑或取词流程改动后，建议跑对应的 `--selftest` 对照基线再发布。
-
-After changing dictionary logic or the capture flow, run the matching `--selftest` against the baseline before publishing.
 
 ## 许可 / License
 
