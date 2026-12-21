@@ -12,8 +12,6 @@ public partial class MainWindow : Window
     private const string AppKey = @"Software\JyutPingPopup";
     private const string ResidentValue = "Resident";
     private const string ClipFallbackValue = "ClipFallback";
-    private const string VoiceSettingsUri = "ms-settings:regionlanguage";
-    private const string VoiceHelpUrl = "https://support.microsoft.com/zh-cn/windows/hardware/input-devices/manage-the-language-and-keyboard-input-layout-settings-in-windows";
 
     private bool _forceExit;     // 由「全局关闭」/托盘退出/Ctrl+Shift+Q 置位，允许真正退出
     private bool _suppress;      // 回读时防止 Checked/Unchecked 事件递归
@@ -214,22 +212,6 @@ public partial class MainWindow : Window
         _suppress = false;
     }
 
-    // 点「安装语音包」：优先开系统语言设置页，失败则退回微软说明网页
-    private void InstallVoice_Click(object sender, RoutedEventArgs e)
-    {
-        if (!TryOpen(VoiceSettingsUri)) TryOpen(VoiceHelpUrl);
-    }
-
-    private static bool TryOpen(string target)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
-            return true;
-        }
-        catch { return false; }
-    }
-
     private void OffBtn_Click(object sender, RoutedEventArgs e) => RequestExit();
     private void PauseBtn_Click(object sender, RoutedEventArgs e) => PauseToggleRequested?.Invoke();
     private void OcrBtn_Click(object sender, RoutedEventArgs e) => OcrRequested?.Invoke();
@@ -249,5 +231,4 @@ public partial class MainWindow : Window
     // 自测观察口：验证无语音时开关置灰、安装提示显隐、跳转目标
     internal bool SpeakBoxEnabledForTest => SpeakBox.IsEnabled;
     internal Visibility NoVoiceHintForTest => SpeakNoVoiceHint.Visibility;
-    internal string VoiceSettingsUriForTest => VoiceSettingsUri;
 }

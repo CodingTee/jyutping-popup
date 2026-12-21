@@ -20,7 +20,6 @@ public static class SelfTestPerf
         {
             // 首次 HasVoice 的代价：它在 Render() 里被调用，跑在 UI 线程
             var swVoice = Stopwatch.StartNew();
-            SpeechService.ResetForTest();
             var has = SpeechService.HasVoice;
             log.Add($"has_voice_first={swVoice.Elapsed.TotalMilliseconds:F1}ms hasVoice={has}");
             swVoice.Restart();
@@ -55,7 +54,6 @@ public static class SelfTestPerf
 
             popup.Hide();
             SpeechSettings.SetEnabled(wasEnabled);
-            SpeechService.ResetForTest();
             File.WriteAllLines(Path.Combine(dir, "selftest_perf.txt"), log);
             done = true;
         }));

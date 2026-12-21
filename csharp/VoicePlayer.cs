@@ -23,8 +23,8 @@ public static class VoicePlayer
         var plan = BuildPlan(text);
         if (plan == null)
         {
-            Cancel(); // 回退 SAPI 前停掉正在播的真人音，避免两段叠加
-            return SpeechService.SpeakBySapi(text);
+            Cancel(); // 缺录音：停掉上一段，不出声
+            return false;
         }
         if (plan.Count == 0) return false;
         Enqueue(plan);
@@ -53,7 +53,6 @@ public static class VoicePlayer
 
     private static void Enqueue(IEnumerable<string> paths)
     {
-        SpeechService.CancelSapi(); // 若上一段走的是 SAPI 回退，先停它，避免与真人音叠加
         Cancel(stopAudio: false); // Open 新源会停旧源，不必硬切断
         foreach (var p in paths) Pending.Enqueue(p);
         StartNext(_epoch);

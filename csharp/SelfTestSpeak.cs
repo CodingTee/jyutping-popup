@@ -35,29 +35,6 @@ public static class SelfTestSpeak
         Check("hotkey_conflict_self_ok",
             App.FindHotkeyConflict(quit, App.CaptureTarget.Quit, quit, pause, ocr) ?? "none", "none");
 
-        // 0. 按注音朗读：粤拼 -> SSML phoneme 映射
-        // 声调用组合记号（实测 F0 轮廓），调4 降级到 grave
-        Check("ph_tone1", JyutpingPhoneme.ToPhoneme("lou1"), "lou\u0304");
-        Check("ph_tone2", JyutpingPhoneme.ToPhoneme("si2"), "si\u030b");
-        Check("ph_tone3", JyutpingPhoneme.ToPhoneme("si3"), "si\u0301");
-        Check("ph_tone4_fallback", JyutpingPhoneme.ToPhoneme("si4"), "si\u0300");
-        Check("ph_tone6", JyutpingPhoneme.ToPhoneme("si6"), "si\u0300");
-        Check("ph_no_tone", JyutpingPhoneme.ToPhoneme("lou"), "lou");
-
-        // 「撈亂」词表消歧读音 lou1，单字表首选 laau1 -> 必须强制；亂 lyun6 = 首选 -> 不强制
-        var loudItems = Jyutping.Annotate("撈亂");
-        Check("ph_force_count", JyutpingPhoneme.ForceCount(loudItems).ToString(), "1");
-        var phSsml = JyutpingPhoneme.BuildSsml(loudItems);
-        Check("ph_ssml_has_phoneme", phSsml.Contains("<phoneme alphabet=\"ipa\" ph=\"lou\u0304\">撈</phoneme>") ? "yes" : "no", "yes");
-        Check("ph_ssml_keeps_other", phSsml.Contains("亂</speak>") ? "yes" : "no", "yes");
-
-        // SSML 转义：原文含 & < > 时不破坏 XML
-        var escItem = new JyutItem { Char = "&", Reading = "", All = new[] { "" } };
-        Check("ph_ssml_escape", JyutpingPhoneme.BuildSsml(new[] { escItem }).Contains("&amp;") ? "yes" : "no", "yes");
-
-        // 整句朗读 SSML：build 出来必须是合法 speak 根、不为空
-        Check("ph_build_nonempty", SpeechService.BuildSpeechSsml("撈亂")?.Contains("<speak") == true ? "yes" : "no", "yes");
-
         // 真人音节库：随软件分发，按卡片注音查表
         Check("voice_bank_available", VoiceBank.IsAvailable ? "true" : "false", "true");
         Check("voice_has_aap3", VoiceBank.HasSyllable("aap3") ? "true" : "false", "true");
@@ -90,20 +67,7 @@ public static class SelfTestSpeak
         var astralPlan = VoicePlayer.BuildPlan("\U00020ED8𠻘聲");
         Check("voice_plan_astral", astralPlan != null && astralPlan.Count > 0 ? Path.GetFileName(astralPlan[0]) : "null", "coet6.mp3");
 
-        // 1. 自动选声：不区分男女，固定用本机列表里的第一台粤语语音
-        SpeechService.SetVoicesForTest(new[]
-        {
-            new CantoneseVoice("Microsoft Tracy Desktop"),
-            new CantoneseVoice("Microsoft Danny Desktop"),
-        });
-        Check("pick_auto_first", SpeechService.PickAutoForTest()?.Name ?? "", "Microsoft Tracy Desktop");
-
-        SpeechService.SetVoicesForTest(new[] { new CantoneseVoice("Microsoft Huihui") });
-        Check("pick_auto_only", SpeechService.PickAutoForTest()?.Name ?? "", "Microsoft Huihui");
-
-        SpeechService.SetVoicesForTest(System.Array.Empty<CantoneseVoice>());
-        Check("pick_none", SpeechService.PickAutoForTest() == null ? "null" : "nonnull", "null");
-        // 真人库关 + 无 SAPI 语音：朗读必须失败（模拟两者都缺的降级）
+        // 1. 真人库关：朗读必须失败（模拟音频数据缺失）
         VoiceBank.SetAvailableForTest(false);
         Check("speak_no_voice", SpeechService.Speak("你好") ? "true" : "false", "false");
         VoiceBank.SetAvailableForTest(null);
@@ -123,16 +87,14 @@ public static class SelfTestSpeak
             popup.Show(); // 生产路径在 App 启动时已 Show；这里也要有 HWND 才能测 PointToScreen
             var items = Jyutping.Annotate("你好");
 
-            // 无语音 + 开关开：按钮必须隐藏（真人库与 SAPI 都关掉）
+            // 无语音 + 开关开：按钮必须隐藏（真人库关掉）
             SpeechSettings.SetEnabled(true);
             VoiceBank.SetAvailableForTest(false);
-            SpeechService.SetVoicesForTest(System.Array.Empty<CantoneseVoice>());
             popup.Render(items, "");
             Check("btn_hidden_no_voice", popup.SpeakBtnVisibilityForTest.ToString(), "Collapsed");
 
             // 有真人库 + 开关开：按钮显示，且朗读文本是原文汉字
             VoiceBank.SetAvailableForTest(null);
-            SpeechService.SetVoicesForTest(new[] { new CantoneseVoice("Microsoft Tracy Desktop") });
             popup.Render(items, "");
             Check("btn_shown_with_voice", popup.SpeakBtnVisibilityForTest.ToString(), "Visible");
             Check("speak_text", popup.SpeakTextForTest, "你好");
@@ -204,7 +166,6 @@ public static class SelfTestSpeak
             var mwNoVoice = new MainWindow();
             Check("speak_box_disabled_no_voice", mwNoVoice.SpeakBoxEnabledForTest ? "true" : "false", "false");
             Check("no_voice_hint_visible", mwNoVoice.NoVoiceHintForTest.ToString(), "Visible");
-            Check("install_uri", mwNoVoice.VoiceSettingsUriForTest, "ms-settings:regionlanguage");
 
             // 截图留证：无语音时设置界面的置灰开关 + 安装提示条
             mwNoVoice.Show();
@@ -224,7 +185,6 @@ public static class SelfTestSpeak
             Check("no_voice_hint_collapsed", mwVoice.NoVoiceHintForTest.ToString(), "Collapsed");
 
             SpeechSettings.SetEnabled(wasEnabled);
-            SpeechService.ResetForTest();
             VoicePlayer.ResetForTest();
 
             File.WriteAllLines(Path.Combine(dir, "selftest_speak.txt"), Log);
