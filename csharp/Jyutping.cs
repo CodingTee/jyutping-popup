@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -33,12 +34,37 @@ public static class Jyutping
         (c >= '\u4e00' && c <= '\u9fff') ||
         (c >= '\uf900' && c <= '\ufaff');
 
+    /// <summary>单个 text element 是否汉字：BMP 走 IsCjk，扩展 B–I（代理对，如 𠻘）走码点判断。</summary>
+    public static bool IsCjkElement(string elem)
+    {
+        if (elem.Length == 1) return IsCjk(elem[0]);
+        if (elem.Length == 2 && char.IsSurrogatePair(elem[0], elem[1]))
+        {
+            var cp = char.ConvertToUtf32(elem[0], elem[1]);
+            return cp >= 0x20000 && cp <= 0x323AF;
+        }
+        return false;
+    }
+
+    /// <summary>整段文本是否含汉字（按 text element 数，代理对算一个字）。</summary>
+    public static bool HasCjk(string text)
+    {
+        var si = new StringInfo(text);
+        for (var i = 0; i < si.LengthInTextElements; i++)
+            if (IsCjkElement(si.SubstringByTextElements(i, 1))) return true;
+        return false;
+    }
+
     /// <summary>只保留汉字。</summary>
     public static string KeepCjk(string text)
     {
         var sb = new StringBuilder();
-        foreach (var c in text)
-            if (IsCjk(c)) sb.Append(c);
+        var si = new StringInfo(text);
+        for (var i = 0; i < si.LengthInTextElements; i++)
+        {
+            var e = si.SubstringByTextElements(i, 1);
+            if (IsCjkElement(e)) sb.Append(e);
+        }
         return sb.ToString();
     }
 
@@ -109,25 +135,25 @@ public static class Jyutping
     /// <summary>
     /// 逐字注音。先按词表做最长匹配（词表能消歧：「重量」zung6 vs「重新」cung4），
     /// 词表没命中才退回单字；单字多音时全部带回，由界面决定怎么显示。
+    /// 按 text element 迭代：BMP 外汉字（𠻘 等）是 UTF-16 代理对，按 char 拆会丢失。
     /// </summary>
     public static List<JyutItem> Annotate(string text, int maxWord = 5)
     {
         var result = new List<JyutItem>();
-        int i = 0;
-        while (i < text.Length)
+        var si = new StringInfo(text);
+        var count = si.LengthInTextElements;
+        for (var i = 0; i < count;)
         {
             string? hit = null;
             var hitLength = 0;
-            var hitSegment = "";
-            for (var length = Math.Min(maxWord, text.Length - i); length > 1; length--)
+            for (var length = Math.Min(maxWord, count - i); length > 1; length--)
             {
-                var segment = text.Substring(i, length);
+                var segment = si.SubstringByTextElements(i, length);
                 var reading = LookupWord(segment);
                 if (reading != null)
                 {
                     hit = reading;
                     hitLength = length;
-                    hitSegment = segment;
                     break;
                 }
             }
@@ -135,10 +161,10 @@ public static class Jyutping
             if (hit != null)
             {
                 var syllables = hit.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                for (var k = 0; k < hitSegment.Length; k++)
+                for (var k = 0; k < hitLength; k++)
                 {
                     var one = k < syllables.Length ? syllables[k] : "";
-                    var raw = hitSegment[k].ToString();
+                    var raw = si.SubstringByTextElements(i + k, 1);
                     // 显示用的是繁体字形，All 也按繁体查，界面和读音才一致
                     // （否则简体「么」会带出 jiu1/maa1 这类自己的变体读音）。
                     var tradChar = S2Hk.Convert(raw);
@@ -156,8 +182,8 @@ public static class Jyutping
                 continue;
             }
 
-            var ch = text[i].ToString();
-            if (IsCjk(text[i]))
+            var ch = si.SubstringByTextElements(i, 1);
+            if (IsCjkElement(ch))
             {
                 var readings = LookupChar(ch);
                 result.Add(new JyutItem

@@ -99,12 +99,7 @@
             <Border x:Name="SpeakNoVoiceHint" Margin="18,6,0,0" Padding="8" Background="#FFF4E6" CornerRadius="4" Visibility="Collapsed">
                 <StackPanel>
                     <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="#8A5A00"
-                               Text="未检测到粤语语音包，朗读按钮不会显示。"/>
-                    <TextBlock Margin="0,4,0,0" FontSize="11" TextWrapping="Wrap">
-                        <Hyperlink Click="InstallVoice_Click" Foreground="#0066CC">点此打开系统设置安装语音包</Hyperlink>
-                    </TextBlock>
-                    <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontSize="11" Foreground="#8A5A00"
-                               Text="或手动：设置 → 时间和语言 → 语言和区域 → 添加语言 → 中文（繁体，香港）→ 勾选「文字转换语音」→ 装完重启本软件。"/>
+                               Text="未找到内置真人发音数据，朗读按钮不会显示。请重新安装本软件。"/>
                 </StackPanel>
             </Border>
 

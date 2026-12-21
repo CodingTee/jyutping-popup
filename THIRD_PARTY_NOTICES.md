@@ -12,6 +12,16 @@ The C# source, scripts and docs in this repo are released under the MIT license 
 - 许可 / License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - 说明 / Notes: 在本仓库中改名并作为静态数据随程序分发。上游另有按 ODbL 1.0 发布的 `jyut6ping3.maps`，本仓库**未收录**。
 
+## 真人粤拼音节录音 / Cantonese syllable recordings
+
+- 文件 / Files: `data/voice/*.mp3`
+- 来源 / Source: [jyutnet/jyutnet-cantonese-syllables](https://github.com/jyutnet/jyutnet-cantonese-syllables)（《粵音資料集叢》粵音音節錄音檔）
+- 许可 / License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- 署名 / Attribution: 「粵音資料集叢」。录音为土生香港男性发音者，本项目转为 MP3 随软件分发。
+- 说明 / Notes: 朗读时按卡片注音逐音节查表播放；极少数口语拟声音节无真人录音，
+  其中 25 个（`bet4` `coet2` `zoet6` 等）由 Windows 内置语音（SAPI）在本机合成后收录，
+  不属于上方 jyutnet 素材；其余仍回退本机 SAPI 语音。
+
 ## 简繁转换表 / OpenCC conversion tables
 
 - 文件 / Files: `data/opencc/STCharacters.txt`, `data/opencc/STPhrases.txt`, `data/opencc/HKVariants.txt`

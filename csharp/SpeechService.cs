@@ -6,8 +6,8 @@ namespace JyutPingPopup;
 public sealed record CantoneseVoice(string Name);
 
 /// <summary>
-/// 本地 TTS：枚举系统粤语语音、懒加载 SpeechSynthesizer、按需朗读。
-/// 语音包属 Windows 组件，不随软件分发；没有 zh-HK 语音时 HasVoice=false，功能自动降级。
+/// 本地 TTS：优先真人音节库（随软件分发），缺音节回退本机 SAPI 粤语语音；
+/// 两者都不可用时 HasVoice=false，功能自动降级。
 /// </summary>
 public static class SpeechService
 {
@@ -38,7 +38,8 @@ public static class SpeechService
         return _voices;
     }
 
-    public static bool HasVoice => GetVoices().Count > 0;
+    /// <summary>发音能力：真人音节库随软件分发，不依赖系统语音包。</summary>
+    public static bool HasVoice => VoiceBank.IsAvailable;
 
     /// <summary>不区分性别，直接用本机第一台可用的粤语语音。</summary>
     private static CantoneseVoice? PickAuto()
@@ -48,10 +49,15 @@ public static class SpeechService
     }
 
     /// <summary>
-    /// 按卡片显示的读音朗读（自动选本机粤语语音）。多音字用 SSML phoneme 强制，
-    /// 让语音与注音一致（撈亂读 lou1 lyun6，不是引擎默认的 laau1 lyun6）。
+    /// 朗读入口：优先用真人音节库按卡片注音逐音节播放；缺音节时回退 SAPI。
     /// </summary>
-    public static bool Speak(string text) => SpeakWith(text, PickAuto());
+    public static bool Speak(string text) => VoicePlayer.Play(text);
+
+    /// <summary>
+    /// SAPI 回退朗读（真人库缺音节时用）。多音字用 SSML phoneme 强制，
+    /// 让语音尽量与注音一致（撈亂读 lou1 lyun6，不是引擎默认的 laau1 lyun6）。
+    /// </summary>
+    internal static bool SpeakBySapi(string text) => SpeakWith(text, PickAuto());
 
     private static bool SpeakWith(string text, CantoneseVoice? voice)
     {

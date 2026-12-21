@@ -58,6 +58,38 @@ public static class SelfTestSpeak
         // 整句朗读 SSML：build 出来必须是合法 speak 根、不为空
         Check("ph_build_nonempty", SpeechService.BuildSpeechSsml("撈亂")?.Contains("<speak") == true ? "yes" : "no", "yes");
 
+        // 真人音节库：随软件分发，按卡片注音查表
+        Check("voice_bank_available", VoiceBank.IsAvailable ? "true" : "false", "true");
+        Check("voice_has_aap3", VoiceBank.HasSyllable("aap3") ? "true" : "false", "true");
+        Check("voice_has_gau6", VoiceBank.HasSyllable("gau6") ? "true" : "false", "true");
+        Check("voice_has_seoi2", VoiceBank.HasSyllable("seoi2") ? "true" : "false", "true");
+        // 缩读音节别名：标准音节复制改名，让口语语气词走真人音；回退测试改用不存在的音节
+        var aliasAll = true;
+        foreach (var s in new[] { "a1", "a3", "ga3", "ga4", "la1", "la3", "la4", "ma3", "za1", "za3" })
+            if (!VoiceBank.HasSyllable(s)) aliasAll = false;
+        Check("voice_alias_all_10", aliasAll ? "true" : "false", "true");
+        Check("voice_miss_unknown", VoiceBank.HasSyllable("zzzz9") ? "true" : "false", "false");
+        var aliasPlan = VoicePlayer.BuildPlan("你入來啦");
+        Check("voice_plan_alias_last", aliasPlan != null && aliasPlan.Count > 0
+            ? Path.GetFileName(aliasPlan[aliasPlan.Count - 1]) : "null", "la1.mp3");
+        var duckPlan = VoicePlayer.BuildPlan("鸭子");
+        Check("voice_plan_duck_count", duckPlan?.Count.ToString() ?? "null", "2");
+        Check("voice_plan_duck_first", duckPlan != null && duckPlan.Count > 0
+            ? Path.GetFileName(duckPlan[0]) : "null", "aap3.mp3");
+        var waterPlan = VoicePlayer.BuildPlan("一嚿水");
+        Check("voice_plan_water_count", waterPlan?.Count.ToString() ?? "null", "3");
+
+        // BMP 外汉字（代理对）：注音不丢字，真人库能出完整播放计划
+        // readings 行不直接索引 astral[0..2]：count 不对时抛异常会让套件中途死、不写输出文件
+        var astral = Jyutping.Annotate("\U00020ED8𠻘聲");
+        Check("annotate_astral_count", astral.Count.ToString(), "3");
+        var joined = astral.Count == 3
+            ? $"{astral[0].Reading}:{astral[1].Reading}:{astral[2].Reading}" : "short";
+        Check("annotate_astral_readings", joined, "coet6:coet2:seng1");
+        Check("keepcjk_astral", Jyutping.KeepCjk("x\U00020ED8y").Length == 2 ? "yes" : "no", "yes");
+        var astralPlan = VoicePlayer.BuildPlan("\U00020ED8𠻘聲");
+        Check("voice_plan_astral", astralPlan != null && astralPlan.Count > 0 ? Path.GetFileName(astralPlan[0]) : "null", "coet6.mp3");
+
         // 1. 自动选声：不区分男女，固定用本机列表里的第一台粤语语音
         SpeechService.SetVoicesForTest(new[]
         {
@@ -71,7 +103,10 @@ public static class SelfTestSpeak
 
         SpeechService.SetVoicesForTest(System.Array.Empty<CantoneseVoice>());
         Check("pick_none", SpeechService.PickAutoForTest() == null ? "null" : "nonnull", "null");
+        // 真人库关 + 无 SAPI 语音：朗读必须失败（模拟两者都缺的降级）
+        VoiceBank.SetAvailableForTest(false);
         Check("speak_no_voice", SpeechService.Speak("你好") ? "true" : "false", "false");
+        VoiceBank.SetAvailableForTest(null);
 
         // 2. 设置存储：写 -> 读 -> 还回原值，验证默认与往返
         var wasEnabled = SpeechSettings.GetEnabled();
@@ -88,13 +123,15 @@ public static class SelfTestSpeak
             popup.Show(); // 生产路径在 App 启动时已 Show；这里也要有 HWND 才能测 PointToScreen
             var items = Jyutping.Annotate("你好");
 
-            // 无语音 + 开关关：按钮必须隐藏
+            // 无语音 + 开关开：按钮必须隐藏（真人库与 SAPI 都关掉）
             SpeechSettings.SetEnabled(true);
+            VoiceBank.SetAvailableForTest(false);
             SpeechService.SetVoicesForTest(System.Array.Empty<CantoneseVoice>());
             popup.Render(items, "");
             Check("btn_hidden_no_voice", popup.SpeakBtnVisibilityForTest.ToString(), "Collapsed");
 
-            // 有语音 + 开关开：按钮显示，且朗读文本是原文汉字
+            // 有真人库 + 开关开：按钮显示，且朗读文本是原文汉字
+            VoiceBank.SetAvailableForTest(null);
             SpeechService.SetVoicesForTest(new[] { new CantoneseVoice("Microsoft Tracy Desktop") });
             popup.Render(items, "");
             Check("btn_shown_with_voice", popup.SpeakBtnVisibilityForTest.ToString(), "Visible");
@@ -161,9 +198,9 @@ public static class SelfTestSpeak
             popup.Render(items, "");
             Check("btn_hidden_when_off", popup.SpeakBtnVisibilityForTest.ToString(), "Collapsed");
 
-            // 4. 设置界面：无语音包时开关置灰 + 安装提示，有语音时恢复
+            // 4. 设置界面：真人库缺失时开关置灰 + 提示，有真人库时恢复
             SpeechSettings.SetEnabled(true);
-            SpeechService.SetVoicesForTest(System.Array.Empty<CantoneseVoice>());
+            VoiceBank.SetAvailableForTest(false);
             var mwNoVoice = new MainWindow();
             Check("speak_box_disabled_no_voice", mwNoVoice.SpeakBoxEnabledForTest ? "true" : "false", "false");
             Check("no_voice_hint_visible", mwNoVoice.NoVoiceHintForTest.ToString(), "Visible");
@@ -181,13 +218,14 @@ public static class SelfTestSpeak
             using (var mwFs = File.Create(Path.Combine(dir, "selftest_speak_settings.png"))) mwEnc.Save(mwFs);
             mwNoVoice.Hide();
 
-            SpeechService.SetVoicesForTest(new[] { new CantoneseVoice("Microsoft Tracy Desktop") });
+            VoiceBank.SetAvailableForTest(null);
             var mwVoice = new MainWindow();
             Check("speak_box_enabled_with_voice", mwVoice.SpeakBoxEnabledForTest ? "true" : "false", "true");
             Check("no_voice_hint_collapsed", mwVoice.NoVoiceHintForTest.ToString(), "Collapsed");
 
             SpeechSettings.SetEnabled(wasEnabled);
             SpeechService.ResetForTest();
+            VoicePlayer.ResetForTest();
 
             File.WriteAllLines(Path.Combine(dir, "selftest_speak.txt"), Log);
             done = true;

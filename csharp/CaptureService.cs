@@ -172,12 +172,7 @@ public sealed class CaptureService : IDisposable
         }
     }
 
-    private static bool HasCjk(string text)
-    {
-        foreach (var c in text)
-            if (Jyutping.IsCjk(c)) return true;
-        return false;
-    }
+    private static bool HasCjk(string text) => Jyutping.HasCjk(text);
 
     public void Dispose()
     {

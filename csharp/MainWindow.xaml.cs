@@ -41,9 +41,9 @@ public partial class MainWindow : Window
         var speakOn = SpeechSettings.GetEnabled();
         _suppress = true;
         SpeakBox.IsChecked = speakOn;
-        var hasVoice = SpeechService.HasVoice;                 // 没装粤语语音包就置灰开关、亮出安装提示
+        var hasVoice = SpeechService.HasVoice;                 // 真人音节库缺失就置灰开关、亮出提示
         SpeakBox.IsEnabled = hasVoice;
-        SpeakBox.ToolTip = hasVoice ? null : "未检测到粤语语音包，点下方链接安装";
+        SpeakBox.ToolTip = hasVoice ? null : "未找到内置真人发音数据";
         SpeakNoVoiceHint.Visibility = hasVoice ? Visibility.Collapsed : Visibility.Visible;
         _suppress = false;
         Closing += MainWindow_Closing;
