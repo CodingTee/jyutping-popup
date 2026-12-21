@@ -80,7 +80,7 @@ public partial class PopupWindow : Window
     private void SpeakBtn_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true; // 吃掉这次按下，不让全局左键逻辑把它当成划词
-        SpeechService.Speak(_speakText);   // 自动用本机已有的粤语语音
+        SpeechService.Speak(_speakText);   // 用随软件分发的真人录音朗读
     }
 
     /// <summary>物理像素坐标是否落在发音按钮矩形内。全局钩子线程调用，只做整数比较，不碰视觉树。</summary>

@@ -2,7 +2,7 @@ using Microsoft.Win32;
 
 namespace JyutPingPopup;
 
-/// <summary>发音开关与男女声偏好，存 HKCU\Software\JyutPingPopup，默认关闭。</summary>
+/// <summary>发音按钮开关，存 HKCU\Software\JyutPingPopup，默认关闭。</summary>
 public static class SpeechSettings
 {
     private const string AppKey = @"Software\JyutPingPopup";

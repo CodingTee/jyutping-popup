@@ -4,7 +4,7 @@ using System.Windows.Media;
 namespace JyutPingPopup;
 
 /// <summary>
-/// 真人音节串行播放器：按卡片注音逐音节播放本地录音，缺音节则整句回退 SAPI。
+/// 真人音节串行播放器：按卡片注音逐音节播放本地录音，缺音节则整句不出声。
 /// 连点时推进世代标记，取消上一段未播完的音频，避免叠加。
 /// </summary>
 public static class VoicePlayer
@@ -17,7 +17,7 @@ public static class VoicePlayer
     private static System.Windows.Threading.DispatcherTimer? _openTimer; // MediaOpened 不来时的兜底
     private static bool _playing;
 
-    /// <summary>按原文注音查表播放；全部命中走真人录音，否则回退 SAPI。</summary>
+    /// <summary>按原文注音查表播放；缺录音则不出声。</summary>
     public static bool Play(string text)
     {
         var plan = BuildPlan(text);
