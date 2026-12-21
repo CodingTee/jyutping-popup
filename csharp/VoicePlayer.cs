@@ -53,6 +53,7 @@ public static class VoicePlayer
 
     private static void Enqueue(IEnumerable<string> paths)
     {
+        SpeechService.CancelSapi(); // 若上一段走的是 SAPI 回退，先停它，避免与真人音叠加
         Cancel(stopAudio: false); // Open 新源会停旧源，不必硬切断
         foreach (var p in paths) Pending.Enqueue(p);
         StartNext(_epoch);

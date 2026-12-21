@@ -59,6 +59,12 @@ public static class SpeechService
     /// </summary>
     internal static bool SpeakBySapi(string text) => SpeakWith(text, PickAuto());
 
+    /// <summary>停掉正在播的 SAPI 语音。切到真人音时调用，避免两段叠加。</summary>
+    internal static void CancelSapi()
+    {
+        lock (Gate) { _synth?.SpeakAsyncCancelAll(); }
+    }
+
     private static bool SpeakWith(string text, CantoneseVoice? voice)
     {
         if (string.IsNullOrWhiteSpace(text)) return false;
