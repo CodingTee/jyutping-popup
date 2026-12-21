@@ -21,7 +21,11 @@ public static class VoicePlayer
     public static bool Play(string text)
     {
         var plan = BuildPlan(text);
-        if (plan == null) return SpeechService.SpeakBySapi(text); // 有音节缺失，整句回退
+        if (plan == null)
+        {
+            Cancel(); // 回退 SAPI 前停掉正在播的真人音，避免两段叠加
+            return SpeechService.SpeakBySapi(text);
+        }
         if (plan.Count == 0) return false;
         Enqueue(plan);
         return true;
@@ -49,7 +53,7 @@ public static class VoicePlayer
 
     private static void Enqueue(IEnumerable<string> paths)
     {
-        Cancel();
+        Cancel(stopAudio: false); // Open 新源会停旧源，不必硬切断
         foreach (var p in paths) Pending.Enqueue(p);
         StartNext(_epoch);
     }
@@ -104,13 +108,13 @@ public static class VoicePlayer
     }
 
     /// <summary>取消当前播放与队列（连点/关闭时用）。</summary>
-    public static void Cancel()
+    public static void Cancel(bool stopAudio = true)
     {
         System.Threading.Interlocked.Increment(ref _epoch);
         Pending.Clear();
         _awaitingOpen = false;
         _openTimer?.Stop();
-        if (_player != null)
+        if (stopAudio && _player != null)
         {
             try { _player.Stop(); } catch { /* 播放器未就绪 */ }
         }
