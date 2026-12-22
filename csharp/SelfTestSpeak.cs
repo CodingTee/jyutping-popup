@@ -66,6 +66,24 @@ public static class SelfTestSpeak
                 using var wr = new NAudio.Wave.AudioFileReader(merged);
                 double sec = wr.TotalTime.TotalSeconds;
                 Check("concat_short_gap", sec > 0.6 && sec < 1.6 ? "yes" : "no", "yes");
+                // 首音节不带字间静音：合并音频的前导静音不得超过源 MP3 解码后的
+                // 前导静音 + 5ms（回归：first 置位曾提前，导致多出 40ms 前导静音）。
+                // MP3 解码自带约 26ms encoder delay，且必须与 Concat 用同一解码路径
+                // （Mp3FileReader，不剥 delay），所以只能和源比，不能卡绝对值。
+                double LeadSilenceMs(string path)
+                {
+                    if (path.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
+                    {
+                        using var mp3 = new NAudio.Wave.Mp3FileReader(path);
+                        using var pcm = NAudio.Wave.WaveFormatConversionStream.CreatePcmStream(mp3);
+                        return FirstActiveOffsetMs(pcm);
+                    }
+                    using var wav = new NAudio.Wave.WaveFileReader(path);
+                    return FirstActiveOffsetMs(wav);
+                }
+                var srcLead = LeadSilenceMs(waterPlan[0]);
+                var mergedLead = LeadSilenceMs(merged);
+                Check("concat_no_leading_silence", mergedLead <= srcLead + 5.0 ? "yes" : "no", "yes");
             }
         }
 
@@ -91,6 +109,14 @@ public static class SelfTestSpeak
         var six = Jyutping.Annotate("不分青紅皂白");
         var sixFirst = six.Count > 0 ? six[0].Reading : "";
         Check("annotate_six_char_word", six.Count.ToString() + ":" + sixFirst, "6:bat1");
+
+        // 词内标点：不占音节，读音不错位（逗号空读音，后面各字对准自己的音节）
+        var comma = Jyutping.Annotate("笑左，笑埋右");
+        var commaJoined = comma.Count == 6
+            ? string.Join("|", comma.Select(c => c.Reading)) : "short";
+        Check("annotate_punct_in_word", commaJoined, "siu3|zo2||siu3|maai4|jau6");
+        var commaPlan = VoicePlayer.BuildPlan("笑左，笑埋右");
+        Check("voice_plan_punct_count", commaPlan?.Count.ToString() ?? "null", "5");
 
         // 1. 真人库关：朗读必须失败（模拟音频数据缺失）
         VoiceBank.SetAvailableForTest(false);
@@ -224,6 +250,20 @@ public static class SelfTestSpeak
         System.Windows.Threading.Dispatcher.PushFrame(frame);
         timer.Dispose();
         System.Windows.Application.Current.Shutdown();
+    }
+
+    private static double FirstActiveOffsetMs(NAudio.Wave.WaveStream s)
+    {
+        var fmt = s.WaveFormat;
+        var bps = fmt.BitsPerSample / 8 * fmt.Channels;
+        var buf = new byte[fmt.SampleRate / 10 * bps]; // 100ms
+        var n = s.Read(buf, 0, buf.Length);
+        for (var i = 0; i + 2 <= n; i += bps)
+        {
+            short v = System.BitConverter.ToInt16(buf, i);
+            if (System.Math.Abs(v) > 200) return i * 1000.0 / (fmt.SampleRate * bps);
+        }
+        return 1000.0;
     }
 
     private static void Check(string name, string actual, string expected)

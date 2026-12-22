@@ -165,6 +165,13 @@ public static class Jyutping
                 for (var k = 0; k < hitLength; k++)
                 {
                     var raw = si.SubstringByTextElements(i + k, 1);
+                    // 词内标点元素（如「笑左，笑埋右」的逗号）不占音节：
+                    // 占了会把后面每字的读音顶错一位、末字被挤成空
+                    if (!IsCjkElement(raw))
+                    {
+                        result.Add(new JyutItem { Char = raw, Reading = "", All = Array.Empty<string>() });
+                        continue;
+                    }
                     // 显示用的是繁体字形，All 也按繁体查，界面和读音才一致
                     // （否则简体「么」会带出 jiu1/maa1 这类自己的变体读音）。
                     var tradChar = S2Hk.Convert(raw);

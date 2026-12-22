@@ -36,7 +36,7 @@ internal static class VoiceConcat
                     return null; // 格式不符，交给逐音节播放
                 var curSr = wf.SampleRate;
                 var curBps = wf.BitsPerSample / 8 * wf.Channels;
-                if (first) { sr = curSr; bps = curBps; first = false; }
+                if (first) { sr = curSr; bps = curBps; }
                 else if (curSr != sr || curBps != bps)
                     return null; // 混采样率拼接会变速变调，交给逐音节播放
 
@@ -54,7 +54,7 @@ internal static class VoiceConcat
 
                 if (!first) AddSilence(pcm, sr, bps, GapMs);
                 for (int i = 0; i < keep; i++) pcm.Add(data[i]);
-                first = false;
+                first = false; // 首音节不带字间静音，置位必须在插静音之后
             }
             AddSilence(pcm, sr, bps, TailMs);
 
