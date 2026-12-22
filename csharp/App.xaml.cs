@@ -110,6 +110,12 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        if (e.Args.Length > 0 && e.Args[0] == "--selftest-concatplay")
+        {
+            SelfTestConcatPlay.Run();
+            return;
+        }
+
         _mutex = new Mutex(true, MutexName, out var createdNew);
         if (!createdNew)
         {
@@ -559,6 +565,7 @@ public partial class App : System.Windows.Application
         _activateEvent?.Dispose(); // 释放后监听线程的 WaitOne 会抛 ObjectDisposedException 而自然结束
         _hooks?.Dispose();
         _capture?.Dispose();
+        VoiceConcat.CleanupAll(); // 退出时清掉拼接临时 WAV，运行期不碰
         base.OnExit(e);
     }
 }

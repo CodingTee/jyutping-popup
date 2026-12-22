@@ -56,6 +56,19 @@ public static class SelfTestSpeak
         var waterPlan = VoicePlayer.BuildPlan("一嚿水");
         Check("voice_plan_water_count", waterPlan?.Count.ToString() ?? "null", "3");
 
+        // 方案 C：多音节拼接生成单条临时 WAV，时长 = 各音节波形 + 2*间隔 + 尾静音
+        if (waterPlan != null && waterPlan.Count == 3)
+        {
+            var merged = VoiceConcat.Concat(waterPlan, -1);
+            Check("concat_created", merged != null && File.Exists(merged) ? "yes" : "no", "yes");
+            if (merged != null)
+            {
+                using var wr = new NAudio.Wave.AudioFileReader(merged);
+                double sec = wr.TotalTime.TotalSeconds;
+                Check("concat_short_gap", sec > 0.6 && sec < 1.6 ? "yes" : "no", "yes");
+            }
+        }
+
         // BMP 外汉字（代理对）：注音不丢字，真人库能出完整播放计划
         // readings 行不直接索引 astral[0..2]：count 不对时抛异常会让套件中途死、不写输出文件
         var astral = Jyutping.Annotate("\U00020ED8𠻘聲");

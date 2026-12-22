@@ -27,7 +27,16 @@ public static class VoicePlayer
             return false;
         }
         if (plan.Count == 0) return false;
-        Enqueue(plan);
+
+        // Cancel 推进世代、清队列；Open 新源会停旧音频，无需硬切断
+        Cancel(stopAudio: false);
+        long epoch = _epoch;
+        string? merged = plan.Count > 1 ? VoiceConcat.Concat(plan, epoch) : null;
+
+        var queue = merged != null
+            ? new[] { merged }
+            : plan.ToArray();
+        EnqueueAt(epoch, queue);
         return true;
     }
 
@@ -51,11 +60,11 @@ public static class VoicePlayer
         return plan;
     }
 
-    private static void Enqueue(IEnumerable<string> paths)
+    private static void EnqueueAt(long epoch, IEnumerable<string> paths)
     {
-        Cancel(stopAudio: false); // Open 新源会停旧源，不必硬切断
+        // 世代号已由 Play/Cancel 推进；Open 新源会停旧源，无需硬切断
         foreach (var p in paths) Pending.Enqueue(p);
-        StartNext(_epoch);
+        StartNext(epoch);
     }
 
     private static void EnsurePlayer()
