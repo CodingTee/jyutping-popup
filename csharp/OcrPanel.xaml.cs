@@ -14,9 +14,19 @@ public partial class OcrPanel : Window
     public void ShowResults(string rawText)
     {
         var chinese = Jyutping.KeepCjk(rawText);
-        RawText.Text = "识别原文：" + (rawText.Length == 0 ? "（空）" : rawText);
+        // 先整段注音再截断（与划词路径一致，避免把「重量」这类词劈开），
+        // 并复用 MaxChars 上限：密文本截图会识别出上千字，逐字渲染会把面板撑爆
+        var items = Jyutping.Annotate(chinese);
+        var note = "";
+        if (items.Count > App.MaxChars)
+        {
+            note = $"仅显示前 {App.MaxChars} 字（共 {items.Count} 字）";
+            items = items.GetRange(0, App.MaxChars);
+        }
+        RawText.Text = "识别原文：" + (rawText.Length == 0 ? "（空）" : rawText)
+            + (note.Length > 0 ? "   " + note : "");
 
-        if (chinese.Length == 0)
+        if (items.Count == 0)
         {
             Cells.Children.Add(new TextBlock
             {
@@ -28,7 +38,7 @@ public partial class OcrPanel : Window
             return;
         }
 
-        foreach (var item in Jyutping.Annotate(chinese))
+        foreach (var item in items)
         {
             var trad = S2Hk.Convert(item.Char);
             var cell = new StackPanel

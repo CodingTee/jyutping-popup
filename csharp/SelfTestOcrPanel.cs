@@ -42,6 +42,16 @@ public static class SelfTestOcrPanel
         bmp.Save(Path.Combine(dir, "selftest_ocrpanel.png"), ImageFormat.Png);
 
         w.Close();
+
+        // 截断上限：密文本截图会识别出上千字，渲染必须封顶在 MaxChars，且提示条注明总数
+        var longText = new string('粤', App.MaxChars + 37);
+        var w2 = new OcrPanel();
+        w2.ShowResults(longText);
+        lines.Add("LongCellCount\t" + w2.Cells.Children.Count);
+        lines.Add("LongNoteShown\t" + (w2.RawText.Text.Contains(
+            $"仅显示前 {App.MaxChars} 字（共 {App.MaxChars + 37} 字）") ? "yes" : "no"));
+        w2.Close();
+
         File.WriteAllLines(Path.Combine(dir, "selftest_ocrpanel.txt"), lines);
         System.Windows.Application.Current.Shutdown();
     }

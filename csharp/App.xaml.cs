@@ -11,7 +11,7 @@ public partial class App : System.Windows.Application
 {
     private const string MutexName = "JyutPingPopupSingleton";
     private const string ActivateEventName = "JyutPingPopupActivate"; // 重复启动的实例用来"戳"已有实例
-    private const int MaxChars = 80; // 实测：选一整页会渲染上千个格子，必须截断
+    internal const int MaxChars = 80; // 实测：选一整页会渲染上千个格子，必须截断
     private const string AppKey = @"Software\JyutPingPopup";
     private const string HotkeyQuitValue = "HotkeyQuit";
     private const string HotkeyPauseValue = "HotkeyPause";
