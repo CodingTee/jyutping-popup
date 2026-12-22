@@ -25,7 +25,7 @@ internal static class VoiceConcat
         {
             var pcm = new List<byte>();
             byte[] buf = new byte[8192];
-            int sr = 44100, bps = 2;
+            int sr = 0, bps = 0;
             bool first = true;
 
             foreach (var path in paths)
@@ -34,8 +34,11 @@ internal static class VoiceConcat
                 var wf = reader.WaveFormat;
                 if (wf.Channels != 1 || wf.BitsPerSample != 16)
                     return null; // 格式不符，交给逐音节播放
-                sr = wf.SampleRate;
-                bps = wf.BitsPerSample / 8 * wf.Channels;
+                var curSr = wf.SampleRate;
+                var curBps = wf.BitsPerSample / 8 * wf.Channels;
+                if (first) { sr = curSr; bps = curBps; first = false; }
+                else if (curSr != sr || curBps != bps)
+                    return null; // 混采样率拼接会变速变调，交给逐音节播放
 
                 using var pcmStream = WaveFormatConversionStream.CreatePcmStream(reader);
                 using var ms = new MemoryStream();
