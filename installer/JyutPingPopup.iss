@@ -30,10 +30,8 @@ UninstallDisplayName={#MyAppName}
 Name: "chinese"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 
 [Files]
+; 单文件发布: exe 自包含托管程序集, 无外置 dll/json/runtimes (2026-12-23 实测干净目录自测通过)
 Source: "{#PublishDir}\{#MyExe}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#PublishDir}\*.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#PublishDir}\*.json"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#PublishDir}\runtimes\*"; DestDir: "{app}\runtimes"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#PublishDir}\data\*"; DestDir: "{app}\data"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
