@@ -137,7 +137,7 @@ public static class Jyutping
     /// 词表没命中才退回单字；单字多音时全部带回，由界面决定怎么显示。
     /// 按 text element 迭代：BMP 外汉字（𠻘 等）是 UTF-16 代理对，按 char 拆会丢失。
     /// </summary>
-    public static List<JyutItem> Annotate(string text, int maxWord = 5)
+    public static List<JyutItem> Annotate(string text, int maxWord = 6)
     {
         var result = new List<JyutItem>();
         var si = new StringInfo(text);
@@ -161,14 +161,25 @@ public static class Jyutping
             if (hit != null)
             {
                 var syllables = hit.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var syl = 0;
                 for (var k = 0; k < hitLength; k++)
                 {
-                    var one = k < syllables.Length ? syllables[k] : "";
                     var raw = si.SubstringByTextElements(i + k, 1);
                     // 显示用的是繁体字形，All 也按繁体查，界面和读音才一致
                     // （否则简体「么」会带出 jiu1/maa1 这类自己的变体读音）。
                     var tradChar = S2Hk.Convert(raw);
                     var full = tradChar.Length == 1 ? LookupChar(tradChar) : LookupChar(raw);
+                    // 词读音音节数可能多于字数（「卅」读 saa1 aa6 两拍）：两音节组合
+                    // 在该字字表里登记过、且后面每字仍够分一个音节时，吞两拍。
+                    var take = 1;
+                    if (syl < syllables.Length - 1
+                        && hitLength - k - 1 <= syllables.Length - syl - 2
+                        && Array.IndexOf(full, syllables[syl] + " " + syllables[syl + 1]) >= 0)
+                        take = 2;
+                    var one = syl < syllables.Length
+                        ? string.Join(" ", syllables, syl, Math.Min(take, syllables.Length - syl))
+                        : "";
+                    syl += take;
                     result.Add(new JyutItem
                     {
                         Char = raw,

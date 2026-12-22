@@ -80,6 +80,18 @@ public static class SelfTestSpeak
         var astralPlan = VoicePlayer.BuildPlan("\U00020ED8𠻘聲");
         Check("voice_plan_astral", astralPlan != null && astralPlan.Count > 0 ? Path.GetFileName(astralPlan[0]) : "null", "coet6.mp3");
 
+        // 「卅」双音节字：词读音 4 音节 3 字，saa1 aa6 归「卅」，末字不吃错位音节
+        var sau = Jyutping.Annotate("年卅晚");
+        var sauJoined = sau.Count == 3 ? $"{sau[0].Reading}:{sau[1].Reading}:{sau[2].Reading}" : "short";
+        Check("annotate_double_syllable", sauJoined, "nin4:saa1 aa6:maan5");
+        var sauPlan = VoicePlayer.BuildPlan("年卅晚");
+        Check("voice_plan_double_syllable", sauPlan?.Count.ToString() ?? "null", "4");
+
+        // maxWord=6：6 字词整词命中（此前 5 字上限永远试不到）
+        var six = Jyutping.Annotate("不分青紅皂白");
+        var sixFirst = six.Count > 0 ? six[0].Reading : "";
+        Check("annotate_six_char_word", six.Count.ToString() + ":" + sixFirst, "6:bat1");
+
         // 1. 真人库关：朗读必须失败（模拟音频数据缺失）
         VoiceBank.SetAvailableForTest(false);
         Check("speak_no_voice", SpeechService.Speak("你好") ? "true" : "false", "false");

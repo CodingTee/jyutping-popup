@@ -26,7 +26,11 @@ public static class VoicePlayer
             Cancel(); // 缺录音：停掉上一段，不出声
             return false;
         }
-        if (plan.Count == 0) return false;
+        if (plan.Count == 0)
+        {
+            Cancel(); // 空文本：同样停掉上一段
+            return false;
+        }
 
         // Cancel 推进世代、清队列；Open 新源会停旧音频，无需硬切断
         Cancel(stopAudio: false);
@@ -50,11 +54,13 @@ public static class VoicePlayer
             var items = Jyutping.Annotate(text);
             plan = new List<string>(items.Count);
             foreach (var it in items)
-            {
-                var p = VoiceBank.GetPath(it.Reading);
-                if (p == null) return null;
-                plan.Add(p);
-            }
+                // Reading 可能含两个音节（「卅」= saa1 aa6），按音节逐个查录音
+                foreach (var syl in it.Reading.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var p = VoiceBank.GetPath(syl);
+                    if (p == null) return null;
+                    plan.Add(p);
+                }
         }
         catch { return null; }
         return plan;
