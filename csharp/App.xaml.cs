@@ -430,6 +430,9 @@ public partial class App : System.Windows.Application
 
     private void OnLeftButtonUp(int x, int y)
     {
+        // OCR 拖框遮罩存活时，松开鼠标是「完成框选」而非普通点击：
+        // 此时推进世代号 / 关结果面板属于多余动作，放过。
+        if (_regionSelector?.IsVisible == true) return;
         // 点在发音按钮上：让按钮自己处理朗读，不收起弹窗（钩子回调先于 WPF 的按钮事件，
         // 这里若照常 Dismiss，弹窗会在按钮响应前就被隐藏）。
         if (_popup?.IsOnSpeakButton(x, y) == true) return;
@@ -451,6 +454,9 @@ public partial class App : System.Windows.Application
 
     private void OnSelectionMade(int x, int y)
     {
+        // OCR 拖框本身是「按下→移动→松开」，会被全局钩子当成划选文本：
+        // 不取词、不推进世代号，否则白跑一次 UIA/剪贴板，还可能和 OCR 面板打架
+        if (_regionSelector?.IsVisible == true) return;
         // 在自家窗口里划选（比如设置窗口里选中热键文本）不触发捕获，否则会弹出粤拼卡片
         if (IsOurWindow(x, y)) return;
         // 只有划选手势才取词：避免每次点击都去借一次剪贴板
