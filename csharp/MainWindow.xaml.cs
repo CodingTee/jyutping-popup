@@ -133,7 +133,8 @@ public partial class MainWindow : Window
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKey);
             var v = key?.GetValue(RunValue) as string;
-            return !string.IsNullOrEmpty(v) && v.Trim('"') == ExePath;
+            return !string.IsNullOrEmpty(v) &&
+                   string.Equals(v.Trim().Trim('"'), ExePath, StringComparison.OrdinalIgnoreCase);
         }
         catch { return false; }
     }

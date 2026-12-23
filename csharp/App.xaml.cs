@@ -351,6 +351,10 @@ public partial class App : System.Windows.Application
         DismissPopup();   // 拖框时别让上一张卡片还悬在上面挡视线
         _regionSelector?.Close();   // 上一次没完成的拖框遮罩先关掉，避免连按热键叠两层
         var selector = new RegionSelector();
+        selector.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_regionSelector, selector)) _regionSelector = null;
+        };
         _regionSelector = selector;
         selector.CaptureCompleted += async (bmp) =>
         {

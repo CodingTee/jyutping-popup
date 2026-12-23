@@ -111,14 +111,15 @@ internal static partial class Native
             var handle = GlobalAlloc(GmemMoveable, (nuint)bytes.Length);
             if (handle == IntPtr.Zero) return;
             var ptr = GlobalLock(handle);
-            if (ptr == IntPtr.Zero) return;
+            if (ptr == IntPtr.Zero) { GlobalFree(handle); return; }
             try
             {
                 Marshal.Copy(bytes, 0, ptr, bytes.Length);
                 GlobalUnlock(handle);
-                SetClipboardData(CfUnicodeText, handle);
+                if (SetClipboardData(CfUnicodeText, handle) == IntPtr.Zero)
+                    GlobalFree(handle);
             }
-            catch { GlobalUnlock(handle); }
+            catch { GlobalUnlock(handle); GlobalFree(handle); }
         }
         finally { CloseClipboard(); }
     }
