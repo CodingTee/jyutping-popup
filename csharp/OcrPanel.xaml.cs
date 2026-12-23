@@ -44,31 +44,7 @@ public partial class OcrPanel : Window
         {
             var trad = S2Hk.Convert(item.Char);
             if (item.All.Count > 1) polyphonic.Add(trad + " " + string.Join("/", item.All));
-            var cell = new StackPanel
-            {
-                Margin = new Thickness(5, 2, 5, 6),
-                MinWidth = 38
-            };
-            cell.Children.Add(new TextBlock
-            {
-                Text = trad,
-                FontSize = 17,
-                FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI"),
-                Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1A, 0x1A, 0x1A)),
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-            });
-            var tone = item.All.Count > 1
-                ? System.Windows.Media.Color.FromRgb(0xC0, 0x39, 0x2B)
-                : System.Windows.Media.Color.FromRgb(0x5A, 0x5A, 0x5A);
-            cell.Children.Add(new TextBlock
-            {
-                Text = item.Reading.Length > 0 ? item.Reading : "—",
-                FontSize = 10,
-                FontFamily = new System.Windows.Media.FontFamily("Consolas"),
-                Foreground = new System.Windows.Media.SolidColorBrush(tone),
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-            });
-            Cells.Children.Add(cell);
+            Cells.Children.Add(JyutCell.Build(item, trad, new Thickness(5, 2, 5, 6)));
         }
 
         Footer.Text = polyphonic.Count > 0 ? "多音：" + string.Join("   ", polyphonic) : "";

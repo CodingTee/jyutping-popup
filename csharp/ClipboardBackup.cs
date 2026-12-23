@@ -131,10 +131,16 @@ internal sealed class ClipboardBackup
         foreach (var (format, handle, allocated) in prepared)
         {
             if (allocated) Native.GlobalFree(handle);
-            else if (format == Native.CfBitmap) Native.DeleteObject(handle);
-            else if (format == Native.CfEnhMetaFile) Native.DeleteEnhMetaFile(handle);
+            else ReleaseHandle(format, handle);
         }
         prepared.Clear();
+    }
+
+    // 按格式释放句柄副本（位图 / 增强图元文件），其余无句柄副本可放
+    private static void ReleaseHandle(uint format, IntPtr handle)
+    {
+        if (format == Native.CfBitmap) Native.DeleteObject(handle);
+        else if (format == Native.CfEnhMetaFile) Native.DeleteEnhMetaFile(handle);
     }
 
     /// <summary>
@@ -146,8 +152,7 @@ internal sealed class ClipboardBackup
         foreach (var (format, bytes, handle) in _items)
         {
             if (bytes != null || handle == IntPtr.Zero) continue;
-            if (format == Native.CfBitmap) Native.DeleteObject(handle);
-            else if (format == Native.CfEnhMetaFile) Native.DeleteEnhMetaFile(handle);
+            ReleaseHandle(format, handle);
         }
         _items.Clear();
     }

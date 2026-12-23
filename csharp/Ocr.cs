@@ -66,38 +66,36 @@ public static class Ocr
 
         var (lo, hi, span) = ContrastRange(bitmap);
         var cands = new List<string>();
-
-        foreach (var engine in engines)
-            cands.Add(await RecognizeOnceAsync(engine, bitmap));
+        await AddCandsAsync(cands, engines, bitmap);
 
         // 放大 + 拉对比 / Otsu 二值化救回小字、浅灰、细体、复杂繁体字。
         // 仅原图认出 <4 字或低对比度时补跑多候选，交给词表判据择优；清晰大字只跑原图。
         if (span < 140 || MaxCjk(cands) < 4)
         {
-            using (var big = Enhance(bitmap, 2.0, lo, hi, span))
-                if (big != null)
-                    foreach (var engine in engines)
-                        cands.Add(await RecognizeOnceAsync(engine, big));
-            using (var big3 = Enhance(bitmap, 3.0, lo, hi, span))
-                if (big3 != null)
-                    foreach (var engine in engines)
-                        cands.Add(await RecognizeOnceAsync(engine, big3));
+            using var big2 = Enhance(bitmap, 2.0, lo, hi, span);
+            await AddCandsAsync(cands, engines, big2);
+            using var big3 = Enhance(bitmap, 3.0, lo, hi, span);
+            await AddCandsAsync(cands, engines, big3);
             using var otsu = EnhanceOtsu(bitmap);
-            if (otsu != null)
-                foreach (var engine in engines)
-                    cands.Add(await RecognizeOnceAsync(engine, otsu));
+            await AddCandsAsync(cands, engines, otsu);
         }
 
         // 极端小字兜底：前面全部认不出汉字时补 1x 锐化，只增不减。
         if (MaxCjk(cands) == 0)
         {
             using var sharp = Sharpen(bitmap);
-            if (sharp != null)
-                foreach (var engine in engines)
-                    cands.Add(await RecognizeOnceAsync(engine, sharp));
+            await AddCandsAsync(cands, engines, sharp);
         }
 
         return Best(cands);
+    }
+
+    // 一份变体 × 全部引擎，产出候选；bmp 为 null（增强失败）时跳过
+    private static async Task AddCandsAsync(List<string> cands, List<OcrEngine> engines, Bitmap? bmp)
+    {
+        if (bmp == null) return;
+        foreach (var engine in engines)
+            cands.Add(await RecognizeOnceAsync(engine, bmp));
     }
 
     private static int MaxCjk(List<string> cands)
@@ -189,8 +187,8 @@ public static class Ocr
         catch { return (0, 255, 255); }
     }
 
-    /// <summary>按 scale 放大并把灰度对比度拉到 0..255；太大或异常则返回 null 跳过。</summary>
-    private static Bitmap? Enhance(Bitmap src, double scale, int lo, int hi, int span)
+    /// <summary>等比放大为 32bppArgb 位图（高质量双三次）；太大或异常则返回 null 跳过。</summary>
+    private static Bitmap? ScaleCopy(Bitmap src, double scale)
     {
         try
         {
@@ -204,11 +202,35 @@ public static class Ocr
                 g.SmoothingMode = SmoothingMode.HighQuality;
                 g.DrawImage(src, 0, 0, w, h);
             }
-            var data = big.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
-            try
+            return big;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>LockBits 拷进 byte[] 交给 edit 逐像素改，再拷回解锁。edit 抛异常时解锁后原样抛出。</summary>
+    private static void EditPixels(Bitmap bmp, Action<byte[]> edit)
+    {
+        var data = bmp.LockBits(new Rectangle(0, 0, bmp.Width, bmp.Height),
+            ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
+        try
+        {
+            var bytes = new byte[data.Stride * bmp.Height];
+            System.Runtime.InteropServices.Marshal.Copy(data.Scan0, bytes, 0, bytes.Length);
+            edit(bytes);
+            System.Runtime.InteropServices.Marshal.Copy(bytes, 0, data.Scan0, bytes.Length);
+        }
+        finally { bmp.UnlockBits(data); }
+    }
+
+    /// <summary>按 scale 放大并把灰度对比度拉到 0..255；太大或异常则返回 null 跳过。</summary>
+    private static Bitmap? Enhance(Bitmap src, double scale, int lo, int hi, int span)
+    {
+        var big = ScaleCopy(src, scale);
+        if (big == null) return null;
+        try
+        {
+            EditPixels(big, bytes =>
             {
-                var bytes = new byte[data.Stride * h];
-                System.Runtime.InteropServices.Marshal.Copy(data.Scan0, bytes, 0, bytes.Length);
                 for (var i = 0; i < bytes.Length; i += 4)
                 {
                     var v = (bytes[i] + bytes[i + 1] + bytes[i + 2]) / 3;
@@ -216,35 +238,22 @@ public static class Ocr
                     bytes[i] = bytes[i + 1] = bytes[i + 2] = nv;
                     bytes[i + 3] = 255;
                 }
-                System.Runtime.InteropServices.Marshal.Copy(bytes, 0, data.Scan0, bytes.Length);
-            }
-            finally { big.UnlockBits(data); }
+            });
             return big;
         }
-        catch { return null; }
+        catch { big.Dispose(); return null; }
     }
 
     /// <summary>2x 放大后按 Otsu 阈值二值化；太大或异常则返回 null。</summary>
     private static Bitmap? EnhanceOtsu(Bitmap src)
     {
+        var big = ScaleCopy(src, 2.0);
+        if (big == null) return null;
         try
         {
-            var w = src.Width * 2;
-            var h = src.Height * 2;
-            if (w <= 0 || h <= 0 || w > 6000 || h > 6000) return null;
-            var big = new Bitmap(w, h, PixelFormat.Format32bppArgb);
-            using (var g = Graphics.FromImage(big))
-            {
-                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.SmoothingMode = SmoothingMode.HighQuality;
-                g.DrawImage(src, 0, 0, w, h);
-            }
             var (lo, hi, _) = ContrastRange(big);
-            var data = big.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
-            try
+            EditPixels(big, bytes =>
             {
-                var bytes = new byte[data.Stride * h];
-                System.Runtime.InteropServices.Marshal.Copy(data.Scan0, bytes, 0, bytes.Length);
                 var hist = new int[256];
                 var total = 0;
                 for (var i = 0; i < bytes.Length; i += 4)
@@ -274,28 +283,28 @@ public static class Ocr
                     bytes[i] = bytes[i + 1] = bytes[i + 2] = nv;
                     bytes[i + 3] = 255;
                 }
-                System.Runtime.InteropServices.Marshal.Copy(bytes, 0, data.Scan0, bytes.Length);
-            }
-            finally { big.UnlockBits(data); }
+            });
             return big;
         }
-        catch { return null; }
+        catch { big.Dispose(); return null; }
     }
 
     /// <summary>1x 反锐化掩模，救回全灭的极小字；异常则返回 null。</summary>
     private static Bitmap? Sharpen(Bitmap src)
     {
+        Bitmap big;
         try
         {
-            var big = new Bitmap(src.Width, src.Height, PixelFormat.Format32bppArgb);
+            // 像素级原样复制（不用 DrawImage 缩放路径，避免 1:1 时引入插值差异）
+            big = new Bitmap(src.Width, src.Height, PixelFormat.Format32bppArgb);
             using (var g = Graphics.FromImage(big)) g.DrawImageUnscaled(src, 0, 0);
-            var data = big.LockBits(new Rectangle(0, 0, big.Width, big.Height),
-                ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
-            try
+        }
+        catch { return null; }
+        try
+        {
+            EditPixels(big, bytes =>
             {
-                var stride = data.Stride;
-                var bytes = new byte[stride * big.Height];
-                System.Runtime.InteropServices.Marshal.Copy(data.Scan0, bytes, 0, bytes.Length);
+                var stride = big.Width * 4; // 32bppArgb 无调色板，每行严格 4 字节/像素
                 var gray = new int[big.Width * big.Height];
                 for (var y = 0; y < big.Height; y++)
                     for (var x = 0; x < big.Width; x++)
@@ -317,11 +326,9 @@ public static class Ocr
                         bytes[i] = bytes[i + 1] = bytes[i + 2] = nv;
                         bytes[i + 3] = 255;
                     }
-                System.Runtime.InteropServices.Marshal.Copy(bytes, 0, data.Scan0, bytes.Length);
-            }
-            finally { big.UnlockBits(data); }
+            });
             return big;
         }
-        catch { return null; }
+        catch { big.Dispose(); return null; }
     }
 }

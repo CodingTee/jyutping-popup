@@ -19,6 +19,23 @@ public partial class App : System.Windows.Application
 
     internal enum CaptureTarget { Quit, Pause, Ocr }
 
+    // --selftest* 入口统一登记：新增自测在这里加一行即可
+    private static readonly Dictionary<string, Action> SelfTests = new()
+    {
+        ["--selftest"] = () => SelfTest.Run(Path.Combine(AppContext.BaseDirectory, "selftest_cs.txt")),
+        ["--selftest-ui"] = SelfTestUi.Run,
+        ["--selftest-clip"] = SelfTestClip.Run,
+        ["--selftest-cliprace"] = SelfTestClipRace.Run,
+        ["--selftest-footer"] = SelfTestFooter.Run,
+        ["--selftest-ocr"] = SelfTestOcr.Run,
+        ["--selftest-region"] = SelfTestRegion.Run,
+        ["--selftest-ocrpanel"] = SelfTestOcrPanel.Run,
+        ["--selftest-clipimage"] = SelfTestClipImage.Run,
+        ["--selftest-speak"] = SelfTestSpeak.Run,
+        ["--selftest-perf"] = SelfTestPerf.Run,
+        ["--selftest-concatplay"] = SelfTestConcatPlay.Run,
+    };
+
     private static Mutex? _mutex;
     private static EventWaitHandle? _activateEvent;
     private static Drawing.Bitmap? _trayBitmap;
@@ -43,76 +60,10 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
-        if (e.Args.Length > 0 && e.Args[0] == "--selftest")
+        if (e.Args.Length > 0 && SelfTests.TryGetValue(e.Args[0], out var run))
         {
-            SelfTest.Run(Path.Combine(AppContext.BaseDirectory, "selftest_cs.txt"));
-            Shutdown();
-            return;
-        }
-
-        if (e.Args.Length > 0 && e.Args[0] == "--selftest-ui")
-        {
-            SelfTestUi.Run();
-            return;
-        }
-
-        if (e.Args.Length > 0 && e.Args[0] == "--selftest-clip")
-        {
-            SelfTestClip.Run();
-            return;
-        }
-
-        if (e.Args.Length > 0 && e.Args[0] == "--selftest-cliprace")
-        {
-            SelfTestClipRace.Run();
-            return;
-        }
-
-        if (e.Args.Length > 0 && e.Args[0] == "--selftest-footer")
-        {
-            SelfTestFooter.Run();
-            return;
-        }
-
-        if (e.Args.Length > 0 && e.Args[0] == "--selftest-ocr")
-        {
-            SelfTestOcr.Run();
-            return;
-        }
-
-        if (e.Args.Length > 0 && e.Args[0] == "--selftest-region")
-        {
-            SelfTestRegion.Run();
-            return;
-        }
-
-        if (e.Args.Length > 0 && e.Args[0] == "--selftest-ocrpanel")
-        {
-            SelfTestOcrPanel.Run();
-            return;
-        }
-
-        if (e.Args.Length > 0 && e.Args[0] == "--selftest-clipimage")
-        {
-            SelfTestClipImage.Run();
-            return;
-        }
-
-        if (e.Args.Length > 0 && e.Args[0] == "--selftest-speak")
-        {
-            SelfTestSpeak.Run();
-            return;
-        }
-
-        if (e.Args.Length > 0 && e.Args[0] == "--selftest-perf")
-        {
-            SelfTestPerf.Run();
-            return;
-        }
-
-        if (e.Args.Length > 0 && e.Args[0] == "--selftest-concatplay")
-        {
-            SelfTestConcatPlay.Run();
+            run();
+            if (e.Args[0] == "--selftest") Shutdown(); // 其余自测自行退出，只有这个要收尾
             return;
         }
 
@@ -287,27 +238,7 @@ public partial class App : System.Windows.Application
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             return;
         }
-        if (_captureTarget == CaptureTarget.Quit)
-        {
-            _quitHotkey = hk;
-            SaveHotkey(HotkeyQuitValue, hk);
-            _hooks?.SetQuitHotkey(hk);
-            _main?.SetQuitHotkeyDisplay(hk.Format());
-        }
-        else if (_captureTarget == CaptureTarget.Pause)
-        {
-            _pauseHotkey = hk;
-            SaveHotkey(HotkeyPauseValue, hk);
-            _hooks?.SetPauseHotkey(hk);
-            _main?.SetPauseHotkeyDisplay(hk.Format());
-        }
-        else
-        {
-            _ocrHotkey = hk;
-            SaveHotkey(HotkeyOcrValue, hk);
-            _hooks?.SetOcrHotkey(hk);
-            _main?.SetOcrHotkeyDisplay(hk.Format());
-        }
+        StoreHotkey(_captureTarget, hk);
     }
 
     /// <summary>新热键是否与另外两个冲突；自己的旧值不算冲突。返回被占用者的显示名。</summary>
@@ -321,6 +252,26 @@ public partial class App : System.Windows.Application
         return null;
     }
 
+    // 按目标落地一个热键：存字段、写注册表、更新钩子与设置窗口显示
+    private void StoreHotkey(CaptureTarget target, Hotkey hk)
+    {
+        switch (target)
+        {
+            case CaptureTarget.Quit:
+                _quitHotkey = hk; SaveHotkey(HotkeyQuitValue, hk);
+                _hooks?.SetQuitHotkey(hk); _main?.SetQuitHotkeyDisplay(hk.Format());
+                break;
+            case CaptureTarget.Pause:
+                _pauseHotkey = hk; SaveHotkey(HotkeyPauseValue, hk);
+                _hooks?.SetPauseHotkey(hk); _main?.SetPauseHotkeyDisplay(hk.Format());
+                break;
+            default:
+                _ocrHotkey = hk; SaveHotkey(HotkeyOcrValue, hk);
+                _hooks?.SetOcrHotkey(hk); _main?.SetOcrHotkeyDisplay(hk.Format());
+                break;
+        }
+    }
+
     // 「恢复默认热键」：把全局关闭 / 暂停 / 截图识字三个热键都重置成默认值并落盘
     private void RestoreDefaultHotkeys()
     {
@@ -330,18 +281,9 @@ public partial class App : System.Windows.Application
         _main?.SetCapturingPause(false);
         _main?.SetCapturingOcr(false);
 
-        _quitHotkey = Hotkey.DefaultQuit();
-        _pauseHotkey = Hotkey.DefaultPause();
-        _ocrHotkey = Hotkey.DefaultOcr();
-        SaveHotkey(HotkeyQuitValue, _quitHotkey);
-        SaveHotkey(HotkeyPauseValue, _pauseHotkey);
-        SaveHotkey(HotkeyOcrValue, _ocrHotkey);
-        _hooks?.SetQuitHotkey(_quitHotkey);
-        _hooks?.SetPauseHotkey(_pauseHotkey);
-        _hooks?.SetOcrHotkey(_ocrHotkey);
-        _main?.SetQuitHotkeyDisplay(_quitHotkey.Format());
-        _main?.SetPauseHotkeyDisplay(_pauseHotkey.Format());
-        _main?.SetOcrHotkeyDisplay(_ocrHotkey.Format());
+        StoreHotkey(CaptureTarget.Quit, Hotkey.DefaultQuit());
+        StoreHotkey(CaptureTarget.Pause, Hotkey.DefaultPause());
+        StoreHotkey(CaptureTarget.Ocr, Hotkey.DefaultOcr());
         UpdateTrayText(); // 暂停提示里显示的是当前暂停键，恢复默认后同步（不动暂停状态，不弹气泡）
     }
 

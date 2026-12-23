@@ -65,25 +65,15 @@ public partial class MainWindow : Window
     public void SetOcrHotkeyDisplay(string text) => OcrHotkeyText.Text = text;
 
     // 进入/退出「按下新快捷键…」的监听态
-    public void SetCapturingQuit(bool on)
-    {
-        _capturing = on;
-        QuitCustomBtn.Content = on ? "按下新快捷键…" : "自定义";
-        QuitCustomBtn.IsEnabled = !on;
-    }
+    public void SetCapturingQuit(bool on) => SetCapturing(QuitCustomBtn, on);
+    public void SetCapturingPause(bool on) => SetCapturing(PauseCustomBtn, on);
+    public void SetCapturingOcr(bool on) => SetCapturing(OcrCustomBtn, on);
 
-    public void SetCapturingPause(bool on)
+    private void SetCapturing(System.Windows.Controls.Button btn, bool on)
     {
         _capturing = on;
-        PauseCustomBtn.Content = on ? "按下新快捷键…" : "自定义";
-        PauseCustomBtn.IsEnabled = !on;
-    }
-
-    public void SetCapturingOcr(bool on)
-    {
-        _capturing = on;
-        OcrCustomBtn.Content = on ? "按下新快捷键…" : "自定义";
-        OcrCustomBtn.IsEnabled = !on;
+        btn.Content = on ? "按下新快捷键…" : "自定义";
+        btn.IsEnabled = !on;
     }
 
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
@@ -104,27 +94,35 @@ public partial class MainWindow : Window
 
     private static string ExePath => Process.GetCurrentProcess().MainModule?.FileName ?? "";
 
-    // ---- 常驻后台设置（缺省开）----
-    private static bool GetResident()
+    // ---- HKCU\Software\JyutPingPopup 下的布尔开关（常驻 / 剪贴板兜底，均缺省开）----
+    private static bool GetFlag(string valueName)
     {
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(AppKey);
-            if (key?.GetValue(ResidentValue) is int i) return i != 0;
+            if (key?.GetValue(valueName) is int i) return i != 0;
             return true;
         }
         catch { return true; }
     }
 
-    private static void SetResident(bool on)
+    private static void SetFlag(string valueName, bool on)
     {
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(AppKey);
-            key?.SetValue(ResidentValue, on ? 1 : 0, RegistryValueKind.DWord);
+            key?.SetValue(valueName, on ? 1 : 0, RegistryValueKind.DWord);
         }
         catch { /* 静默：无权限不影响划词主功能 */ }
     }
+
+    private static bool GetResident() => GetFlag(ResidentValue);
+    private static void SetResident(bool on) => SetFlag(ResidentValue, on);
+
+    // 关掉剪贴板兜底后划词只读 UIA，绝不发 Ctrl+C、绝不碰剪贴板，
+    // 代价是少数不支持 UIA 的程序（部分 PDF / 远程桌面 / 终端）取不到词。
+    private static bool GetClipFallback() => GetFlag(ClipFallbackValue);
+    private static void SetClipFallback(bool on) => SetFlag(ClipFallbackValue, on);
 
     // ---- 开机自启设置 ----
     private static bool GetAutoStart()
@@ -153,56 +151,26 @@ public partial class MainWindow : Window
         catch { /* 静默 */ }
     }
 
-    private void ResidentBox_Changed(object sender, RoutedEventArgs e)
+    // 勾选框统一回读流程：写值 → 读回保证 UI 与实际一致；_suppress 防递归
+    private void SyncCheckbox(System.Windows.Controls.CheckBox box, Action<bool> set, Func<bool> get)
     {
         if (_suppress) return;
         _suppress = true;
-        SetResident(ResidentBox.IsChecked == true);
-        ResidentBox.IsChecked = GetResident();   // 回读，保证 UI 与实际一致
+        set(box.IsChecked == true);
+        box.IsChecked = get();
         _suppress = false;
     }
 
-    private void AutoStartBox_Changed(object sender, RoutedEventArgs e)
-    {
-        if (_suppress) return;
-        _suppress = true;
-        SetAutoStart(AutoStartBox.IsChecked == true);
-        AutoStartBox.IsChecked = GetAutoStart();
-        _suppress = false;
-    }
+    private void ResidentBox_Changed(object sender, RoutedEventArgs e) =>
+        SyncCheckbox(ResidentBox, SetResident, GetResident);
 
-    // ---- 剪贴板兜底开关（缺省开）----
-    // 关掉后划词只读 UIA，绝不发 Ctrl+C、绝不碰剪贴板，
-    // 代价是少数不支持 UIA 的程序（部分 PDF / 远程桌面 / 终端）取不到词。
-    private static bool GetClipFallback()
-    {
-        try
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(AppKey);
-            if (key?.GetValue(ClipFallbackValue) is int i) return i != 0;
-            return true;
-        }
-        catch { return true; }
-    }
-
-    private static void SetClipFallback(bool on)
-    {
-        try
-        {
-            using var key = Registry.CurrentUser.CreateSubKey(AppKey);
-            key?.SetValue(ClipFallbackValue, on ? 1 : 0, RegistryValueKind.DWord);
-        }
-        catch { /* 静默：无权限不影响划词主功能 */ }
-    }
+    private void AutoStartBox_Changed(object sender, RoutedEventArgs e) =>
+        SyncCheckbox(AutoStartBox, SetAutoStart, GetAutoStart);
 
     private void ClipFallbackBox_Changed(object sender, RoutedEventArgs e)
     {
-        if (_suppress) return;
-        _suppress = true;
-        SetClipFallback(ClipFallbackBox.IsChecked == true);
-        ClipFallbackBox.IsChecked = GetClipFallback();
+        SyncCheckbox(ClipFallbackBox, SetClipFallback, GetClipFallback);
         CaptureService.AllowClipFallback = GetClipFallback();   // 立即生效，不用重启
-        _suppress = false;
     }
 
     private void SpeakBox_Changed(object sender, RoutedEventArgs e)

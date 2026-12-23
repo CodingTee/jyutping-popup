@@ -8,6 +8,35 @@ using System.Windows.Forms; // Screen：取选区所在屏幕的工作区做夹�
 
 namespace JyutPingPopup;
 
+/// <summary>注音格子（汉字 + 粤拼，多音标红），PopupWindow 与 OcrPanel 共用。</summary>
+internal static class JyutCell
+{
+    internal static System.Windows.Controls.StackPanel Build(JyutItem item, string trad, Thickness margin)
+    {
+        var cell = new System.Windows.Controls.StackPanel { Margin = margin, MinWidth = 38 };
+        cell.Children.Add(new TextBlock
+        {
+            Text = trad,
+            FontSize = 17,
+            FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI"),
+            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1A, 0x1A, 0x1A)),
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+        });
+        var tone = item.All.Count > 1
+            ? System.Windows.Media.Color.FromRgb(0xC0, 0x39, 0x2B)
+            : System.Windows.Media.Color.FromRgb(0x5A, 0x5A, 0x5A);
+        cell.Children.Add(new TextBlock
+        {
+            Text = item.Reading.Length > 0 ? item.Reading : "—",
+            FontSize = 10,
+            FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+            Foreground = new SolidColorBrush(tone),
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+        });
+        return cell;
+    }
+}
+
 /// <summary>置顶小卡片：每个字上面汉字、下面粤拼，底部列出多音字。</summary>
 public partial class PopupWindow : Window
 {
@@ -34,32 +63,7 @@ public partial class PopupWindow : Window
         {
             // 逐字转香港繁体（与词命中路径一致），避免按整段索引时跳过非汉字导致字形错位
             var trad = S2Hk.Convert(item.Char);
-
-            var cell = new StackPanel
-            {
-                Margin = new Thickness(5, 2, 5, 4),
-                MinWidth = 38, // 保证「jyut6」这类较宽读音不被裁掉
-            };
-            cell.Children.Add(new TextBlock
-            {
-                Text = trad,
-                FontSize = 17,
-                FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI"),
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1A, 0x1A, 0x1A)),
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-            });
-            var tone = item.All.Count > 1
-                ? System.Windows.Media.Color.FromRgb(0xC0, 0x39, 0x2B)
-                : System.Windows.Media.Color.FromRgb(0x5A, 0x5A, 0x5A);
-            cell.Children.Add(new TextBlock
-            {
-                Text = item.Reading.Length > 0 ? item.Reading : "—",
-                FontSize = 10,
-                FontFamily = new System.Windows.Media.FontFamily("Consolas"),
-                Foreground = new SolidColorBrush(tone),
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-            });
-            Cells.Children.Add(cell);
+            Cells.Children.Add(JyutCell.Build(item, trad, new Thickness(5, 2, 5, 4)));
             if (item.All.Count > 1) polyphonic.Add(trad + " " + string.Join("/", item.All));
         }
 

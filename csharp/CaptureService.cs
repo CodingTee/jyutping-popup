@@ -66,7 +66,7 @@ public sealed class CaptureService : IDisposable
                 if (text.Length == 0 && AllowClipFallback)
                 {
                     var copied = ReadByCopy();
-                    if (HasCjk(copied))
+                    if (Jyutping.HasCjk(copied))
                     {
                         text = copied;
                         source = "Ctrl+C";
@@ -180,8 +180,6 @@ public sealed class CaptureService : IDisposable
             else backup.Discard();
         }
     }
-
-    private static bool HasCjk(string text) => Jyutping.HasCjk(text);
 
     public void Dispose()
     {
