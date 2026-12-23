@@ -52,6 +52,13 @@ public static class SelfTestOcr
         log.Add("small_cjk_count\t" + smallCjk.Length);
         log.Add("small_enhanced_ok\t" + (smallCjk.Length >= 8));
 
+        // 择优判据：词表覆盖优先于字数，「鸚鵡」命中词表胜过更长的拆字「弓單琴」
+        var pick = Ocr.Best(new List<string> { "弓單琴", "鸚鵡" });
+        log.Add("lexicon_pick\t" + pick);
+        log.Add("lexicon_ok\t" + (pick == "鸚鵡"));
+        var pick2 = Ocr.Best(new List<string> { "彈琴鬱鬱蒼蒼生鵡粤語拼音", "彈琴鬱鬱蒼蒼鸚鵡粵語拼音" });
+        log.Add("lexicon_ok2\t" + (pick2 == "彈琴鬱鬱蒼蒼鸚鵡粵語拼音"));
+
         File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "selftest_ocr.txt"), log);
         System.Windows.Application.Current.Shutdown();
     }
