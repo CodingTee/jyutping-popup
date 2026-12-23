@@ -270,14 +270,4 @@ public static class SelfTestSpeak
     {
         Log.Add($"{name}\texpected={expected}\tactual={actual}\t{(actual == expected ? "PASS" : "FAIL")}");
     }
-
-    private static string? FindNamedAncestor(System.Windows.DependencyObject? obj)
-    {
-        while (obj != null)
-        {
-            if (obj is System.Windows.FrameworkElement fe && !string.IsNullOrEmpty(fe.Name)) return fe.Name;
-            obj = System.Windows.Media.VisualTreeHelper.GetParent(obj);
-        }
-        return null;
-    }
 }

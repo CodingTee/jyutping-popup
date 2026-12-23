@@ -15,7 +15,6 @@ public static class VoicePlayer
     private static long _openEpoch; // 当前 Open 请求的世代，MediaOpened 回来时比对
     private static bool _awaitingOpen; // 已发起 Open，等就绪回调才播
     private static System.Windows.Threading.DispatcherTimer? _openTimer; // MediaOpened 不来时的兜底
-    private static bool _playing;
 
     /// <summary>按原文注音查表播放；缺录音则不出声。</summary>
     public static bool Play(string text)
@@ -113,13 +112,11 @@ public static class VoicePlayer
                 _player!.Open(new Uri(path)); // 就绪后由 MediaOpened 回调触发 Play
                 _openTimer?.Stop();
                 _openTimer?.Start();
-                _playing = true;
                 return;
             }
             catch { /* 坏文件：跳过，继续下一个 */ }
         }
         // 队列播完让播放器自然停住，Stop 会漏出结束瞬态
-        _playing = false;
     }
 
     /// <summary>取消当前播放与队列（连点/关闭时用）。</summary>
@@ -133,11 +130,8 @@ public static class VoicePlayer
         {
             try { _player.Stop(); } catch { /* 播放器未就绪 */ }
         }
-        _playing = false;
     }
 
     // 自测观察口
-    internal static bool IsPlayingForTest => _playing;
-    internal static int PendingCountForTest => Pending.Count;
     internal static void ResetForTest() => Cancel();
 }

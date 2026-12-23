@@ -5,12 +5,6 @@ namespace JyutPingPopup;
 
 internal static partial class Native
 {
-    // ---- 单实例互斥量 ----
-    [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
-    internal static partial IntPtr CreateMutexW(IntPtr attrs, int initialOwner, string name);
-
-    internal const int ErrorAlreadyExists = 183;
-
     // ---- 剪贴板（走 Win32，避免 WPF/WinForms 的 STA 限制）----
     internal const uint CfUnicodeText = 13;
     internal const uint CfBitmap = 2;
@@ -282,9 +276,6 @@ internal static partial class Native
 
     [LibraryImport("user32.dll")]
     internal static partial IntPtr DispatchMessageW(ref Msg msg);
-
-    [LibraryImport("user32.dll")]
-    internal static partial void PostQuitMessage(int exitCode);
 
     internal const uint WmQuit = 0x0012;
 

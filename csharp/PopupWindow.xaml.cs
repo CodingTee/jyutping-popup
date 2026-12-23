@@ -99,10 +99,6 @@ public partial class PopupWindow : Window
     internal string SpeakTextForTest => _speakText;
     internal bool CardHitTestForTest => Card.IsHitTestVisible;
     internal bool SpeakBtnHitTestForTest => SpeakBtn.IsHitTestVisible;
-    internal System.Windows.Point SpeakBtnPointForTest() =>
-        SpeakBtn.TranslatePoint(new System.Windows.Point(SpeakBtn.ActualWidth / 2, SpeakBtn.ActualHeight / 2), this);
-    internal System.Windows.Point CardSafePointForTest() =>
-        Card.TranslatePoint(new System.Windows.Point(8, 8), this);
     // 按钮中心的物理屏幕坐标：走 WPF 自己的 PointToScreen，与生产代码的计算互相独立
     internal System.Windows.Point SpeakBtnScreenPointForTest() =>
         SpeakBtn.PointToScreen(new System.Windows.Point(
