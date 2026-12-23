@@ -33,7 +33,8 @@ jyutping/
 ├── data/                   # 运行时词典（随 exe 发布，CopyToOutputDirectory）
 │   ├── chars.dict.yaml     # 单字粤拼词典
 │   ├── words.dict.yaml     # 词语粤拼词典
-│   └── opencc/             # OpenCC 繁简表（STCharacters / STPhrases / HKVariants）
+│   ├── opencc/             # OpenCC 繁简表（STCharacters / STPhrases / HKVariants）
+│   └── voice/              # 真人粤拼音节录音（jyutnet，2476 个 MP3，随软件分发）
 ├── assets/logo.ico         # 托盘/程序图标
 ├── installer/
 │   └── JyutPingPopup.iss   # Inno Setup 安装脚本（改完代码要 F9 重编）
@@ -68,7 +69,9 @@ jyutping/
   Windows Forms interop (`Screen`) for multi-monitor DPI handling.
 - **Text capture:** FlaUI.UIA3 5.0.0 reads the selected text from other apps (primary path).
   When UIA returns nothing, the tool synthesizes `Ctrl+C` and reads the clipboard instead.
-- **OCR:** Offline WinRT `Windows.Media.Ocr` (language `zh-Hans`). No cloud, no network call.
+- **OCR:** Offline WinRT `Windows.Media.Ocr` (languages `zh-Hans` / `zh-Hant`). No cloud, no network call.
+- **Pronunciation:** Bundled real Cantonese syllable recordings in `data/voice/` (jyutnet, CC BY 4.0),
+  decoded and concatenated by `NAudio 2.2.1` following the card's Jyutping; no SAPI, no system voice pack.
 - **Clipboard safety:** Before borrowing the clipboard it snapshots every format via Win32
   `OpenClipboard` / `SetClipboardData`, and restores atomically afterwards so user copies are never lost.
 - **Cantonese data:** Custom `chars.dict.yaml` / `words.dict.yaml`. Simplified → Hong-Kong

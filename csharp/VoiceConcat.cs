@@ -12,9 +12,11 @@ internal static class VoiceConcat
     internal const int GapMs = 40;   // 字间停顿
     internal const int TailMs = 150; // 整句末尾防 MediaPlayer 吞尾
 
-    // 只记录，不在运行期删：MediaPlayer 可能仍持有句柄，删正在播的文件会让 Open 挂起
-    private static readonly List<string> Created = new();
+    // 只记录路径与创建时的播放世代。运行期按世代清理旧文件，但保留最近两代：
+    // MediaPlayer 可能仍持有句柄，删正在播/刚播完的文件会让 Open 挂起。
+    private static readonly List<(string Path, long Epoch)> Created = new();
     private static readonly object CreatedLock = new();
+    private const int KeepGenerations = 2;
 
     /// <summary>拼接音节路径为一条临时 WAV；失败返回 null（调用方回退逐音节）。</summary>
     internal static string? Concat(IReadOnlyList<string> paths, long epoch)
@@ -61,7 +63,8 @@ internal static class VoiceConcat
             outPath = Path.Combine(Path.GetTempPath(), $"jyutping_concat_{epoch}_{System.Guid.NewGuid():N}.wav");
             using (var fw = new WaveFileWriter(outPath, new WaveFormat(sr, 16, 1)))
                 fw.Write(pcm.ToArray(), 0, pcm.Count);
-            lock (CreatedLock) Created.Add(outPath);
+            lock (CreatedLock) Created.Add((outPath, epoch));
+            PruneOld(epoch);
             return outPath;
         }
         catch
@@ -72,15 +75,41 @@ internal static class VoiceConcat
         }
     }
 
-    /// <summary>退出时统一删除所有拼接临时 WAV；运行期不碰，避免删掉播放器正持有的文件。</summary>
+    /// <summary>清理比当前播放世代旧至少两代的临时 WAV；删不掉的留在列表里等退出重试。</summary>
+    private static void PruneOld(long currentEpoch)
+    {
+        var cutoff = currentEpoch - KeepGenerations;
+        lock (CreatedLock)
+        {
+            for (var i = Created.Count - 1; i >= 0; i--)
+            {
+                var (path, gen) = Created[i];
+                if (gen > cutoff) continue;
+                try
+                {
+                    File.Delete(path);
+                    Created.RemoveAt(i);
+                }
+                catch { /* 仍被占用，留到退出 CleanupAll */ }
+            }
+        }
+    }
+
+    /// <summary>退出时统一删除所有拼接临时 WAV。</summary>
     internal static void CleanupAll()
     {
         lock (CreatedLock)
         {
-            foreach (var p in Created)
+            foreach (var (p, _) in Created)
                 try { File.Delete(p); } catch { /* 文件可能仍被占用 */ }
             Created.Clear();
         }
+    }
+
+    // 自测观察口
+    internal static int TrackedCountForTest
+    {
+        get { lock (CreatedLock) return Created.Count; }
     }
 
     private static int LastActive(byte[] pcm, int bps, int sr)

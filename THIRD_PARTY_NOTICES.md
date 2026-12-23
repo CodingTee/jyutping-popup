@@ -20,7 +20,7 @@ The C# source, scripts and docs in this repo are released under the MIT license 
 - 署名 / Attribution: 「粵音資料集叢」。录音为土生香港男性发音者，本项目转为 MP3 随软件分发。
 - 说明 / Notes: 朗读时按卡片注音逐音节查表播放；极少数口语拟声音节无真人录音，
   其中 25 个（`bet4` `coet2` `zoet6` 等）由 Windows 内置语音（SAPI）在本机合成后收录，
-  不属于上方 jyutnet 素材；其余仍回退本机 SAPI 语音。
+  不属于上方 jyutnet 素材；其余缺录音的读音不出声，不再回退本机语音合成。
 
 ## 简繁转换表 / OpenCC conversion tables
 

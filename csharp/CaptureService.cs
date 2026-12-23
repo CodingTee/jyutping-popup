@@ -36,42 +36,51 @@ public sealed class CaptureService : IDisposable
 
     private void WorkerLoop()
     {
+        // UIA3Automation 是 STA COM 对象，创建与释放必须在同一 worker 线程
         _automation = new UIA3Automation();
-        foreach (var first in _queue.GetConsumingEnumerable())
+        try
         {
-            // 积压时只处理最新的一条。旧请求就算取到词也会因世代号过期被丢弃，
-            // 却要白白再借一次剪贴板——而每一次借都有机会毁掉用户刚复制的内容。
-            // 兜底单次最长约 1.3s，连着划几下就能堆出一串积压。
-            var req = first;
-            while (_queue.Count > 0) req = _queue.Take();
-            var (x, y, epoch) = req;
+            foreach (var first in _queue.GetConsumingEnumerable())
+            {
+                // 积压时只处理最新的一条。旧请求就算取到词也会因世代号过期被丢弃，
+                // 却要白白再借一次剪贴板——而每一次借都有机会毁掉用户刚复制的内容。
+                // 兜底单次最长约 1.3s，连着划几下就能堆出一串积压。
+                var req = first;
+                while (_queue.Count > 0) req = _queue.Take();
+                var (x, y, epoch) = req;
 
-            string text = "";
-            var source = "UIA";
-            try
-            {
-                text = ReadByUia();
-            }
-            catch
-            {
-                text = "";
-            }
-
-            // 只有 UIA 完全读不到东西才降级 Ctrl+C。UIA 读到了文本（哪怕只是英文）
-            // 说明这条路是通的，不用再动剪贴板；读到的又没有中文，直接跳过，
-            // 否则每点一下鼠标都会往别的程序发一次 Ctrl+C。
-            if (text.Length == 0 && AllowClipFallback)
-            {
-                var copied = ReadByCopy();
-                if (HasCjk(copied))
+                string text = "";
+                var source = "UIA";
+                try
                 {
-                    text = copied;
-                    source = "Ctrl+C";
+                    text = ReadByUia();
                 }
-            }
+                catch
+                {
+                    text = "";
+                }
 
-            var kept = Jyutping.KeepCjk(text);
-            if (kept.Length > 0) Captured?.Invoke(x, y, kept, source, epoch);
+                // 只有 UIA 完全读不到东西才降级 Ctrl+C。UIA 读到了文本（哪怕只是英文）
+                // 说明这条路是通的，不用再动剪贴板；读到的又没有中文，直接跳过，
+                // 否则每点一下鼠标都会往别的程序发一次 Ctrl+C。
+                if (text.Length == 0 && AllowClipFallback)
+                {
+                    var copied = ReadByCopy();
+                    if (HasCjk(copied))
+                    {
+                        text = copied;
+                        source = "Ctrl+C";
+                    }
+                }
+
+                var kept = Jyutping.KeepCjk(text);
+                if (kept.Length > 0) Captured?.Invoke(x, y, kept, source, epoch);
+            }
+        }
+        finally
+        {
+            _automation?.Dispose();
+            _automation = null;
         }
     }
 
@@ -176,7 +185,10 @@ public sealed class CaptureService : IDisposable
 
     public void Dispose()
     {
+        // 让 worker 自然收尾并在自己的线程里释放 UIA3Automation；
+        // 有界等待，避免剪贴板兜底卡住时拖死退出
         _queue.CompleteAdding();
-        _automation?.Dispose();
+        if (Thread.CurrentThread != _thread)
+            _thread.Join(TimeSpan.FromSeconds(2));
     }
 }

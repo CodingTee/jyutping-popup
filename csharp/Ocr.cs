@@ -29,6 +29,10 @@ public static class Ocr
         return false;
     }
 
+    // 引擎创建有开销，复用同一实例；语言包在运行期不会变
+    private static readonly Lazy<OcrEngine?> _engine =
+        new(CreateEngine, LazyThreadSafetyMode.ExecutionAndPublication);
+
     private static OcrEngine? CreateEngine()
     {
         foreach (var tag in LangTags)
@@ -47,7 +51,7 @@ public static class Ocr
     /// <summary>把截图识别成文本。引擎不可用或非中文语境时返回空串。</summary>
     public static async Task<string> RecognizeAsync(Bitmap bitmap)
     {
-        var engine = CreateEngine();
+        var engine = _engine.Value;
         if (engine == null) return "";
 
         var best = await RecognizeOnceAsync(engine, bitmap);

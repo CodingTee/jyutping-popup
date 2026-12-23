@@ -9,6 +9,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" Text="截图识字结果" FontSize="15" FontWeight="Bold"
@@ -20,5 +21,8 @@
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
             <WrapPanel x:Name="Cells" Orientation="Horizontal"/>
         </ScrollViewer>
+
+        <TextBlock Grid.Row="3" x:Name="Footer" Margin="0,8,0,0"
+                   FontSize="11" Foreground="#8A8A8A" TextWrapping="Wrap"/>
     </Grid>
 </Window>

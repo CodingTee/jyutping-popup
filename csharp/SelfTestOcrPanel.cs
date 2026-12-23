@@ -52,6 +52,13 @@ public static class SelfTestOcrPanel
             $"仅显示前 {App.MaxChars} 字（共 {App.MaxChars + 37} 字）") ? "yes" : "no"));
         w2.Close();
 
+        // 多音字 footer：与划词卡片一致，底部列出多音字全部读音
+        var w3 = new OcrPanel();
+        w3.ShowResults("重量重要");
+        lines.Add("PolyFooter\t" + w3.Footer.Text);
+        lines.Add("PolyFooterOk\t" + (w3.Footer.Text.StartsWith("多音：") && w3.Footer.Text.Contains("重") ? "yes" : "no"));
+        w3.Close();
+
         File.WriteAllLines(Path.Combine(dir, "selftest_ocrpanel.txt"), lines);
         System.Windows.Application.Current.Shutdown();
     }

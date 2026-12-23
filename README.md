@@ -41,7 +41,7 @@ When text sits inside an image and cannot be selected, press `Ctrl + Shift + L` 
 - **自定义热键**：三个热键均可改，也可一键恢复默认：退出 `Ctrl + Shift + Q`、暂停 `Ctrl + Shift + P`、截图识字 `Ctrl + Shift + L`。
 - **多音字与词优先**：先按词查表（如「重量」读 `cung5 loeng6`），查不到再回退到单字，避免把词劈开读错。
 - **简繁转换**：注音前自动把简体转成香港繁体，字形与粤拼表一致。
-- **发音（可选，默认关闭）**：在设置里开启后，卡片右下角出现「朗读」按钮，点一下即用本机已有的粤语语音念出选中的字（自动选用，无需挑男女声）；按卡片显示的注音朗读，多音词不会念成引擎默认的另一读音（如「撈亂」读 `lou1 lyun6`，不是 `laau1 lyun6`）；按钮不拦截鼠标，卡片其余区域照常穿透。未安装粤语语音时按钮自动隐藏，不影响其它功能，全程离线。
+- **发音（可选，默认关闭）**：在设置里开启后，卡片右下角出现「朗读」按钮，点一下即用随软件分发的真人粤语音节录音按卡片显示的注音逐音节念出选中的字；多音词按卡片注音读（如「撈亂」读 `lou1 lyun6`，不是 `laau1 lyun6`），无需安装系统语音包；按钮不拦截鼠标，卡片其余区域照常穿透。内置录音缺失时按钮自动隐藏，不影响其它功能，全程离线。
 - **单实例**：重复启动只会唤醒已运行的实例，不会开多个。
 - **托盘常驻**：右键托盘图标可显示主界面、暂停/继续捕获、截图识字或退出；可设开机自启。
 
@@ -50,7 +50,7 @@ When text sits inside an image and cannot be selected, press `Ctrl + Shift + L` 
 - **Customizable hotkeys:** All three hotkeys can be changed or reset to defaults: quit `Ctrl + Shift + Q`, pause `Ctrl + Shift + P`, screenshot OCR `Ctrl + Shift + L`.
 - **Words before characters:** Multi-character words are looked up first (for example 「重量」 reads `cung5 loeng6`), falling back to single characters only when needed, so words are not split incorrectly.
 - **Simplified to Traditional:** Text is converted to Hong Kong Traditional before annotation, matching the shapes in the Jyutping tables.
-- **Pronunciation (optional, off by default):** Enable it in settings and a "朗读" button appears on the card. Click to read the selected text aloud with the first local Cantonese voice available (chosen automatically, no voice selection needed). Speech follows the Jyutping shown on the card, so polyphonic words are not read with the engine's default alternative (for example 撈亂 reads `lou1 lyun6`, not `laau1 lyun6`). The button does not block mouse clicks and the rest of the card stays click-through. With no Cantonese voice installed the button hides itself and everything else keeps working. Fully offline.
+- **Pronunciation (optional, off by default):** Enable it in settings and a "朗读" button appears on the card. Click to play bundled real Cantonese syllable recordings one by one, following the Jyutping shown on the card, so polyphonic words are read correctly (for example 撈亂 reads `lou1 lyun6`, not `laau1 lyun6`). No system voice pack is needed. The button does not block mouse clicks and the rest of the card stays click-through. If the bundled recordings are missing the button hides itself and everything else keeps working. Fully offline.
 - **Single instance:** Launching again only wakes the running instance instead of opening another.
 - **System tray:** Right click the tray icon to show the main window, pause or resume capture, trigger screenshot OCR, or quit. Optional launch on startup.
 
@@ -60,11 +60,11 @@ When text sits inside an image and cannot be selected, press `Ctrl + Shift + L` 
 
 - Windows 10 / 11（系统版本 22621 或更高，OCR 需要此版本以上的 WinRT 接口）
 - .NET 9 运行时（若用自包含发布则不需要）
-- 可选的粤语语音包：仅发音功能需要。设置界面的发音开关在无语音包时会置灰，并显示「点此打开系统设置安装语音包」链接，一键跳到语言和区域页。也可手动：设置 → 时间和语言 → 语言和区域 → 添加语言 → 中文（繁体，香港），在语言选项里勾选「文字转换语音」，装完重启软件。语音属 Windows 组件，不随本软件分发；没装则发音按钮不显示，其余功能不受影响。
+- 发音功能所需的真人粤语音节录音已随安装包分发（`data/voice/`），无需另外安装系统语音包。
 
 - Windows 10 / 11 (OS build 22621 or later, required by the WinRT OCR APIs)
 - .NET 9 runtime (not needed for a self contained publish)
-- Optional Cantonese voice pack: needed only for pronunciation. When no voice is installed, the pronunciation toggle in settings is disabled and shows a link that opens the system language and region page in one click. Or go manually to Settings → Time & language → Language & region → Add a language → Chinese (Traditional, Hong Kong), check "Text to speech" in the language options, then restart the app. Voices are a Windows component and are not bundled with this app; without one the pronunciation button stays hidden and everything else works.
+- The real Cantonese syllable recordings used for pronunciation are bundled with the installer (`data/voice/`); no system voice pack is required.
 
 ### 安装 / Install
 
@@ -86,9 +86,9 @@ Download `JyutPingPopup-Setup.exe` from [Releases](https://github.com/CodingTee/
 
 ## 截图识字的工作原理 / How screenshot OCR works
 
-触发后，工具先拍一张全屏快照作为遮罩背景（在遮罩窗口显示之前拍，避免把自己拍进去），再叠一层变暗层和蓝色选框。你拖框选中的区域会被裁出来，交给系统离线的 WinRT 中文 OCR 引擎识别，识别出的文字经简繁转换后逐字查粤拼表，最后在浮层面板里逐字展示。整条链路**不联网、不依赖云服务**。
+触发后，工具先拍一张全屏快照作为遮罩背景（在遮罩窗口显示之前拍，避免把自己拍进去），再叠一层变暗层和蓝色选框。你拖框选中的区域会被裁出来，交给系统离线的 WinRT 中文 OCR 引擎（`zh-Hans` / `zh-Hant`）识别，识别出的文字经简繁转换后逐字查粤拼表，最后在浮层面板里逐字展示。整条链路**不联网、不依赖云服务**。
 
-On trigger the tool first captures a full screen snapshot as the overlay background (taken before the overlay window shows, so it does not capture itself), then layers a dim mask and a blue selection box. The dragged region is cropped and handed to the system's offline WinRT Chinese OCR engine. The recognized text is converted to Traditional and looked up in the Jyutping tables character by character, then shown in a floating panel. The whole pipeline is **offline with no cloud dependency**.
+On trigger the tool first captures a full screen snapshot as the overlay background (taken before the overlay window shows, so it does not capture itself), then layers a dim mask and a blue selection box. The dragged region is cropped and handed to the system's offline WinRT Chinese OCR engine (`zh-Hans` / `zh-Hant`). The recognized text is converted to Traditional and looked up in the Jyutping tables character by character, then shown in a floating panel. The whole pipeline is **offline with no cloud dependency**.
 
 ## 技术栈 / Tech Stack
 
@@ -97,9 +97,9 @@ On trigger the tool first captures a full screen snapshot as the overlay backgro
 The core is a Windows desktop app. The roles of each part are summarized below.
 
 - **C# / WPF / .NET 9** (`net9.0-windows10.0.22621.0`): 渲染浮窗、设置窗口与截图遮罩的桌面 UI 框架。
-- **WinRT `Windows.Media.Ocr`**: 离线、设备端的中文（`zh-Hans`）文字识别，不联网。
+- **WinRT `Windows.Media.Ocr`**: 离线、设备端的中文（`zh-Hans` / `zh-Hant`）文字识别，不联网。
 - **FlaUI.UIA3 5.0.0**: UI Automation 库，用于从大多数程序读取当前选区文字，无需碰剪贴板。
-- **System.Speech 9.0.0**: Windows SAPI5 本地语音合成，用于可选的粤语朗读，不联网。
+- **真人粤拼音节库 + NAudio 2.2.1**: `data/voice/` 随软件分发的真人录音，按卡片注音逐音节解码拼接播放，无需系统语音包，不联网。
 - **低层 Win32 钩子**: 全局鼠标与键盘钩子，用于选区检测与可自定义热键。
 - **Rime 粤拼词典** (`data/chars.dict.yaml`, `data/words.dict.yaml`): 驱动汉字到粤拼的映射，先词后字。
 - **OpenCC** (`data/opencc`): 注音前把简体转成香港繁体。
@@ -107,9 +107,9 @@ The core is a Windows desktop app. The roles of each part are summarized below.
 - **Inno Setup** (`installer/JyutPingPopup.iss`): 生成 Windows 安装包。
 
 - **C# / WPF / .NET 9** (`net9.0-windows10.0.22621.0`): Desktop UI framework that renders the floating popup, settings window, and screenshot overlay.
-- **WinRT `Windows.Media.Ocr`**: Offline, on device Chinese (`zh-Hans`) text recognition with no network.
+- **WinRT `Windows.Media.Ocr`**: Offline, on device Chinese (`zh-Hans` / `zh-Hant`) text recognition with no network.
 - **FlaUI.UIA3 5.0.0**: UI Automation library used to read the current selection from most apps without touching the clipboard.
-- **System.Speech 9.0.0**: Windows SAPI5 local speech synthesis for the optional Cantonese pronunciation, no network.
+- **Bundled Cantonese syllable recordings + NAudio 2.2.1**: Real recordings in `data/voice/` shipped with the app, decoded and concatenated syllable by syllable following the card's Jyutping; no system voice pack and no network.
 - **Low level Win32 hooks**: Global mouse and keyboard hooks for selection detection and customizable hotkeys.
 - **Rime Jyutping dictionaries** (`data/chars.dict.yaml`, `data/words.dict.yaml`): Drive the character to Jyutping mapping, words before characters.
 - **OpenCC** (`data/opencc`): Converts Simplified Chinese to Hong Kong Traditional before annotation.

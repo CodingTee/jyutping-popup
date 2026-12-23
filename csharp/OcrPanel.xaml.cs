@@ -28,6 +28,7 @@ public partial class OcrPanel : Window
 
         if (items.Count == 0)
         {
+            Footer.Text = "";
             Cells.Children.Add(new TextBlock
             {
                 Text = "未识别到中文。",
@@ -38,9 +39,11 @@ public partial class OcrPanel : Window
             return;
         }
 
+        var polyphonic = new List<string>();
         foreach (var item in items)
         {
             var trad = S2Hk.Convert(item.Char);
+            if (item.All.Count > 1) polyphonic.Add(trad + " " + string.Join("/", item.All));
             var cell = new StackPanel
             {
                 Margin = new Thickness(5, 2, 5, 6),
@@ -67,5 +70,7 @@ public partial class OcrPanel : Window
             });
             Cells.Children.Add(cell);
         }
+
+        Footer.Text = polyphonic.Count > 0 ? "多音：" + string.Join("   ", polyphonic) : "";
     }
 }

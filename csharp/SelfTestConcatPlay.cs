@@ -28,12 +28,12 @@ internal static class SelfTestConcatPlay
     {
         _done++;
         bool ok = VoicePlayer.Play("恐怖");
-        File.AppendAllText(_outPath!, $"round {_done} play={ok}\n");
+        File.AppendAllText(_outPath!, $"round {_done} play={ok} tracked={VoiceConcat.TrackedCountForTest}\n");
         if (_done >= Rounds)
         {
             _timer?.Stop();
             VoicePlayer.Cancel();
-            File.AppendAllText(_outPath!, $"DONE rounds={_done}\n");
+            File.AppendAllText(_outPath!, $"DONE rounds={_done} tracked={VoiceConcat.TrackedCountForTest}\n");
             System.Windows.Application.Current.Shutdown();
         }
     }
