@@ -70,23 +70,27 @@ public static class Ocr
         foreach (var engine in engines)
             cands.Add(await RecognizeOnceAsync(engine, bitmap));
 
-        // 放大 2x + 拉对比救回小字、浅灰、细体、复杂繁体字（实测命中 33% -> 75%）。
-        // 仅原图认出 <4 字或低对比度时补跑；清晰大字只跑原图，避免放大把「彈」拆成「弓單」。
+        // 放大 + 拉对比 / Otsu 二值化救回小字、浅灰、细体、复杂繁体字。
+        // 仅原图认出 <4 字或低对比度时补跑多候选，交给词表判据择优；清晰大字只跑原图。
         if (span < 140 || MaxCjk(cands) < 4)
         {
-            using var big = Enhance(bitmap, 2.0, lo, hi, span);
-            if (big != null)
-                foreach (var engine in engines)
-                    cands.Add(await RecognizeOnceAsync(engine, big));
-        }
-
-        // 极端小字兜底：前面全部认不出汉字时补 Otsu 二值化 + 2x 与 1x 锐化，只增不减。
-        if (MaxCjk(cands) == 0)
-        {
+            using (var big = Enhance(bitmap, 2.0, lo, hi, span))
+                if (big != null)
+                    foreach (var engine in engines)
+                        cands.Add(await RecognizeOnceAsync(engine, big));
+            using (var big3 = Enhance(bitmap, 3.0, lo, hi, span))
+                if (big3 != null)
+                    foreach (var engine in engines)
+                        cands.Add(await RecognizeOnceAsync(engine, big3));
             using var otsu = EnhanceOtsu(bitmap);
             if (otsu != null)
                 foreach (var engine in engines)
                     cands.Add(await RecognizeOnceAsync(engine, otsu));
+        }
+
+        // 极端小字兜底：前面全部认不出汉字时补 1x 锐化，只增不减。
+        if (MaxCjk(cands) == 0)
+        {
             using var sharp = Sharpen(bitmap);
             if (sharp != null)
                 foreach (var engine in engines)
