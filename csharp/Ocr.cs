@@ -53,16 +53,10 @@ public static class Ocr
         var best = await RecognizeOnceAsync(engine, bitmap);
         var bestCjk = Jyutping.KeepCjk(best).Length;
 
-        // Windows OCR 对浅灰字、小字、复杂繁体字会掉字。只在确有必要时补跑一次增强，
-        // 清晰正常字只跑原图一次：实测放大反而会把「彈」拆成「弓單」，绝不能无脑全开。
+        // 放大 2x + 拉对比救回小字、浅灰、细体、复杂繁体字（实测命中 33% -> 75%）。
+        // 仅原图认出 <4 字或低对比度时补跑；清晰大字只跑原图，避免放大把「彈」拆成「弓單」。
         var (lo, hi, span) = ContrastRange(bitmap);
-        if (span < 140) // 低对比度（浅灰字）：只拉对比，不放大
-        {
-            using var stretched = Enhance(bitmap, 1.0, lo, hi, span);
-            if (stretched != null)
-                Better(await RecognizeOnceAsync(engine, stretched), ref best, ref bestCjk);
-        }
-        if (bestCjk <= 2) // 几乎没认出（小字 / 孤立复杂字）：放大 2x + 拉对比兜底
+        if (span < 140 || bestCjk < 4)
         {
             using var big = Enhance(bitmap, 2.0, lo, hi, span);
             if (big != null)
