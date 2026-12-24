@@ -30,6 +30,7 @@ jyutping/
 │   ├── Native.cs           # Win32 P/Invoke（钩子、剪贴板、窗口查询）
 │   └── JyutPingPopup.csproj
 ├── test/                   # 自测工程（JyutPingPopup.Tests，12 套 --selftest*，独立 exe）
+│   │                       # 仅本地保留，未进 git（.gitignore /test/）；clone 后不会出现
 │   ├── SelfTest*.cs        # 注音 / 剪贴板 / OCR / UI / 语音等自测
 │   └── Program.cs          # 宿主：建 Application 并按 --selftest* 分发
 ├── data/                   # 运行时词典（随 exe 发布，CopyToOutputDirectory）

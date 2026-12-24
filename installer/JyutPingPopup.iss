@@ -20,7 +20,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=lowest
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.10240
 SetupIconFile=..\assets\logo.ico
 UninstallDisplayName={#MyAppName}
@@ -75,13 +75,17 @@ var
   LblNet, LblOcr, LblHint: TNewStaticText;
   BtnNet, BtnOcr, BtnRecheck: TNewButton;
 
-// 精确检测 .NET 9 桌面运行时：shared\Microsoft.WindowsDesktop.App 下须有 9.* 目录
+// 精确检测 .NET 9 桌面运行时：shared\Microsoft.WindowsDesktop.App 下须有 9.* 目录。
+// 本程序发布为 win-x64 单文件，32 位 Windows 直接判缺（若不做此守卫，
+// 32 位机器上 {commonpf64} 会退回 32 位 Program Files，装过 x86 版 .NET 的机器会被误放行）。
 function Net9DesktopInstalled(): Boolean;
 var
   Dir: string;
   FindRec: TFindRec;
 begin
   Result := False;
+  if not IsWin64() then
+    Exit;
   Dir := ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App');
   if FindFirst(Dir + '\9.*', FindRec) then
   begin
@@ -262,11 +266,39 @@ begin
   Result := True;
   if CurPageID = DepPage.ID then
   begin
-    if not Net9DesktopInstalled() then
+    if not IsWin64() then
+    begin
+      MsgBox('本程序为 64 位，需要 64 位 Windows，无法在这台机器上运行。',
+             mbError, MB_OK);
+      Result := False;
+    end
+    else if not Net9DesktopInstalled() then
     begin
       MsgBox('尚未检测到 .NET 9 桌面运行时，安装后程序无法启动。' + #13#10 +
              '请点「下载 .NET 9 桌面运行时」，安装完成回到本页点「重新检测」后再继续。',
              mbError, MB_OK);
+      Result := False;
+    end;
+  end;
+end;
+
+// 静默安装（/SILENT、/VERYSILENT）不显示向导页，检测页拦不住，
+// 这里补一道与旧版 InitializeSetup 行为一致的兜底拦截。
+function InitializeSetup(): Boolean;
+begin
+  Result := True;
+  if WizardSilent() then
+  begin
+    if not IsWin64() then
+    begin
+      MsgBox('本程序为 64 位，需要 64 位 Windows，无法在这台机器上安装。', mbError, MB_OK);
+      Result := False;
+    end
+    else if not Net9DesktopInstalled() then
+    begin
+      MsgBox('未检测到 .NET 9 桌面运行时（64 位）。' + #13#10 +
+             '请先安装：https://dotnet.microsoft.com/download/dotnet/9.0' + #13#10#13#10 +
+             '安装完成后再运行本安装程序（或改用非静默模式，向导内有检测页）。', mbError, MB_OK);
       Result := False;
     end;
   end;
