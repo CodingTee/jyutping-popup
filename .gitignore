@@ -38,3 +38,6 @@ __pycache__/
 
 # Local test project, not shipped
 /test/
+
+# AI context doc, local only
+/gemini.md
