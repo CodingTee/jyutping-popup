@@ -19,23 +19,6 @@ public partial class App : System.Windows.Application
 
     internal enum CaptureTarget { Quit, Pause, Ocr }
 
-    // --selftest* 入口统一登记：新增自测在这里加一行即可
-    private static readonly Dictionary<string, Action> SelfTests = new()
-    {
-        ["--selftest"] = () => SelfTest.Run(Path.Combine(AppContext.BaseDirectory, "selftest_cs.txt")),
-        ["--selftest-ui"] = SelfTestUi.Run,
-        ["--selftest-clip"] = SelfTestClip.Run,
-        ["--selftest-cliprace"] = SelfTestClipRace.Run,
-        ["--selftest-footer"] = SelfTestFooter.Run,
-        ["--selftest-ocr"] = SelfTestOcr.Run,
-        ["--selftest-region"] = SelfTestRegion.Run,
-        ["--selftest-ocrpanel"] = SelfTestOcrPanel.Run,
-        ["--selftest-clipimage"] = SelfTestClipImage.Run,
-        ["--selftest-speak"] = SelfTestSpeak.Run,
-        ["--selftest-perf"] = SelfTestPerf.Run,
-        ["--selftest-concatplay"] = SelfTestConcatPlay.Run,
-    };
-
     private static Mutex? _mutex;
     private static EventWaitHandle? _activateEvent;
     private static Drawing.Bitmap? _trayBitmap;
@@ -59,13 +42,6 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-
-        if (e.Args.Length > 0 && SelfTests.TryGetValue(e.Args[0], out var run))
-        {
-            run();
-            if (e.Args[0] == "--selftest") Shutdown(); // 其余自测自行退出，只有这个要收尾
-            return;
-        }
 
         _mutex = new Mutex(true, MutexName, out var createdNew);
         if (!createdNew)

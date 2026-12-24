@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- 自测在 test/ 工程（JyutPingPopup.Tests），需访问 internal 成员 -->
+    <InternalsVisibleTo Include="JyutPingPopup.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Resource Include="..\assets\logo.ico" Link="assets\logo.ico" />
   </ItemGroup>
 

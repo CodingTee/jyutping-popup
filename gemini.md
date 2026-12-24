@@ -28,8 +28,10 @@ jyutping/
 │   ├── OcrPanel.xaml(.cs)       # OCR 结果面板
 │   ├── Ocr.cs              # WinRT Windows.Media.Ocr 封装
 │   ├── Native.cs           # Win32 P/Invoke（钩子、剪贴板、窗口查询）
-│   ├── SelfTest*.cs        # 七套自测（--selftest* 系列）
 │   └── JyutPingPopup.csproj
+├── test/                   # 自测工程（JyutPingPopup.Tests，12 套 --selftest*，独立 exe）
+│   ├── SelfTest*.cs        # 注音 / 剪贴板 / OCR / UI / 语音等自测
+│   └── Program.cs          # 宿主：建 Application 并按 --selftest* 分发
 ├── data/                   # 运行时词典（随 exe 发布，CopyToOutputDirectory）
 │   ├── chars.dict.yaml     # 单字粤拼词典
 │   ├── words.dict.yaml     # 词语粤拼词典
@@ -47,8 +49,9 @@ jyutping/
 - 调试构建：`dotnet build -c Release`
 - 发布单文件 exe：`dotnet publish -c Release -p:PublishSingleFile=true --self-contained false -r win-x64 -o publish`
 - 安装包：用 Inno Setup 打开 `installer/JyutPingPopup.iss`，按 **F9** 重编（本机无 `iscc` 命令行）
-- 自测：`./publish/JyutPingPopup.exe --selftest`（另有 `--selftest-clip` / `-footer` / `-ui` /
-  `-ocr` / `-cliprace` / `-region`，全部 `EXIT=0` 为通过）
+- 自测：`dotnet build test/JyutPingPopup.Tests.csproj -c Release` 后跑
+  `test/bin/Release/net9.0-windows*/JyutPingPopup.Tests.exe --selftest`（另有 `--selftest-clip` /
+  `-footer` / `-ui` / `-ocr` / `-cliprace` / `-region` 等 12 项，全部 `EXIT=0` 为通过）
 
 ## 关键约定与已知坑
 
@@ -80,8 +83,8 @@ jyutping/
 - **Low-level hooks:** Win32 `SetWindowsHookEx` for global mouse/keyboard; `Mutex` for single instance;
   `EventWaitHandle` for second-instance activation.
 - **Distribution:** Single-file `dotnet publish`; Inno Setup (`JyutPingPopup.iss`) builds the installer.
-- **Self-tests:** Seven `--selftest*` modes run against the built exe; clipboard behavior has dedicated
-  race tests (`--selftest-cliprace`) proving user data is not clobbered.
+- **Self-tests:** Twelve `--selftest*` modes live in the separate `test/` project (`JyutPingPopup.Tests.exe`);
+  clipboard behavior has dedicated race tests (`--selftest-cliprace`) proving user data is not clobbered.
 
 ## Notes for AI assistants
 
