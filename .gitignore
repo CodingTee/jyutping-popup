@@ -35,3 +35,6 @@ selftest_py.txt
 Thumbs.db
 __pycache__/
 *.pyc
+
+# Local test project, not shipped
+/test/
